@@ -1,20 +1,21 @@
 class Character extends MovableObject {
-    x = 120;
-    y = 180;
-    width = 100;
-    height = 250;
-    speed = 8;
+    height = 280;
+    width = 150;
+    groundY = 155;
+    y = 155;
+    x = 100;
+    speed = 6;
 
-    groundY = 180;
-    speedY = 0;
-    acceleration = 1;
-    jumpStrength = 18;
+    idleStartTime = Date.now();
+    animationState = 'idle';
+    deadAnimationFinished = false;
 
-    energy = 100;
-    lastHit = 0;
-
-    isJumping = false;
-    jumpKeyPressed = false;
+    offset = {
+        top: 90,
+        right: 35,
+        bottom: 15,
+        left: 35
+    };
 
     IMAGES_IDLE = [
         'img/2_character_pepe/1_idle/idle/I-1.png',
@@ -66,154 +67,311 @@ class Character extends MovableObject {
         'img/2_character_pepe/5_dead/D-57.png'
     ];
 
+    IMAGES_LONG_IDLE = [
+        'img/2_character_pepe/1_idle/long_idle/I-11.png',
+        'img/2_character_pepe/1_idle/long_idle/I-12.png',
+        'img/2_character_pepe/1_idle/long_idle/I-13.png',
+        'img/2_character_pepe/1_idle/long_idle/I-14.png',
+        'img/2_character_pepe/1_idle/long_idle/I-15.png',
+        'img/2_character_pepe/1_idle/long_idle/I-16.png',
+        'img/2_character_pepe/1_idle/long_idle/I-17.png',
+        'img/2_character_pepe/1_idle/long_idle/I-18.png',
+        'img/2_character_pepe/1_idle/long_idle/I-19.png',
+        'img/2_character_pepe/1_idle/long_idle/I-20.png'
+    ];
+
+    /**
+     * Erstellt die Spielfigur und lädt alle Bilder.
+     */
     constructor() {
         super();
 
-        this.loadCharacterImages();
         this.loadImage(this.IMAGES_IDLE[0]);
+        this.loadCharacterImages();
+        this.applyGravity();
         this.animate();
     }
 
+    /**
+     * Lädt alle Animationsbilder.
+     *
+     * @returns {void}
+     */
     loadCharacterImages() {
         this.loadImages(this.IMAGES_IDLE);
         this.loadImages(this.IMAGES_WALKING);
         this.loadImages(this.IMAGES_JUMPING);
         this.loadImages(this.IMAGES_HURT);
         this.loadImages(this.IMAGES_DEAD);
+        this.loadImages(this.IMAGES_LONG_IDLE);
     }
 
+    /**
+     * Startet Bewegungs- und Animationsintervalle.
+     *
+     * @returns {void}
+     */
     animate() {
         this.startMovementInterval();
         this.startAnimationInterval();
     }
 
+    /**
+     * Startet das Bewegungsintervall.
+     *
+     * @returns {void}
+     */
     startMovementInterval() {
         this.startInterval(() => {
-            if (!this.world || this.isDead()) {
-                return;
+            if (this.canMove()) {
+                this.handleMovement();
             }
-
-            this.moveCharacter();
-            this.handleJumpInput();
-            this.applyGravity();
-
-            this.world.camera_x = -this.x + 100;
         }, 1000 / 60);
     }
 
-    startAnimationInterval() {
-        this.startInterval(() => {
-            if (!this.world) {
-                return;
-            }
-
-            this.playCurrentAnimation();
-        }, 120);
+    /**
+     * Prüft, ob die Spielfigur steuerbar ist.
+     *
+     * @returns {boolean}
+     */
+    canMove() {
+        return (
+            this.world &&
+            !this.world.gameEnded &&
+            !this.isDead()
+        );
     }
 
-    playCurrentAnimation() {
-        if (this.isDead()) {
-            this.playAnimation(this.IMAGES_DEAD);
-        } else if (this.isHurt()) {
-            this.playAnimation(this.IMAGES_HURT);
-        } else if (this.isJumping) {
-            this.playAnimation(this.IMAGES_JUMPING);
-        } else if (this.isWalking()) {
-            this.playAnimation(this.IMAGES_WALKING);
-        } else {
-            this.playAnimation(this.IMAGES_IDLE);
+    /**
+     * Verarbeitet Bewegung und Sprung.
+     *
+     * @returns {void}
+     */
+    handleMovement() {
+        this.handleMoveRight();
+        this.handleMoveLeft();
+        this.handleJump();
+    }
+
+    /**
+     * Bewegt Pepe nach rechts.
+     *
+     * @returns {void}
+     */
+    handleMoveRight() {
+        if (
+            !this.world.keyboard.RIGHT ||
+            this.x >= this.world.level_end_x
+        ) {
+            return;
+        }
+
+        this.moveRight();
+        this.otherDirection = false;
+        this.resetIdleTimer();
+    }
+
+    /**
+     * Bewegt Pepe nach links.
+     *
+     * @returns {void}
+     */
+    handleMoveLeft() {
+        if (
+            !this.world.keyboard.LEFT ||
+            this.x <= 0
+        ) {
+            return;
+        }
+
+        this.moveLeft();
+        this.otherDirection = true;
+        this.resetIdleTimer();
+    }
+
+    /**
+     * Verarbeitet die Sprungsteuerung.
+     *
+     * @returns {void}
+     */
+    handleJump() {
+        const jumpPressed =
+            this.world.keyboard.SPACE ||
+            this.world.keyboard.UP;
+
+        if (jumpPressed && !this.isAboveGround()) {
+            this.jump();
+            this.resetIdleTimer();
         }
     }
 
+    /**
+     * Lässt die Spielfigur springen.
+     *
+     * @returns {void}
+     */
+    jump() {
+        this.speedY = -24;
+    }
+
+    /**
+     * Startet das Animationsintervall.
+     *
+     * @returns {void}
+     */
+    startAnimationInterval() {
+        this.startInterval(() => {
+            if (this.world && !this.world.stopDrawing) {
+                this.playCurrentAnimation();
+            }
+        }, 100);
+    }
+
+    /**
+     * Wählt die passende Animation aus.
+     *
+     * @returns {void}
+     */
+    playCurrentAnimation() {
+        if (this.isDead()) {
+            this.playDeadAnimationOnce();
+        } else if (this.isHurt()) {
+            this.playState('hurt', this.IMAGES_HURT);
+        } else if (this.isAboveGround()) {
+            this.playState('jump', this.IMAGES_JUMPING);
+        } else if (this.isWalking()) {
+            this.playWalkingAnimation();
+        } else if (this.isLongIdle()) {
+            this.playState('longIdle', this.IMAGES_LONG_IDLE);
+        } else {
+            this.playState('idle', this.IMAGES_IDLE);
+        }
+    }
+
+    /**
+     * Prüft, ob Pepe läuft.
+     *
+     * @returns {boolean}
+     */
     isWalking() {
+        if (!this.world || !this.world.keyboard) {
+            return false;
+        }
+
         return (
             this.world.keyboard.RIGHT ||
             this.world.keyboard.LEFT
         );
     }
 
-    moveCharacter() {
-        if (
-            this.world.keyboard.RIGHT &&
-            this.x < this.world.level_end_x
-        ) {
-            this.moveRight();
-            this.otherDirection = false;
-        }
-
-        if (
-            this.world.keyboard.LEFT &&
-            this.x > 0
-        ) {
-            this.x -= this.speed;
-            this.otherDirection = true;
-        }
+    /**
+     * Spielt die Laufanimation.
+     *
+     * @returns {void}
+     */
+    playWalkingAnimation() {
+        this.resetIdleTimer();
+        this.playState(
+            'walking',
+            this.IMAGES_WALKING
+        );
     }
 
-    handleJumpInput() {
-        if (
-            this.world.keyboard.SPACE &&
-            !this.jumpKeyPressed &&
-            !this.isJumping
-        ) {
-            this.jump();
-            this.jumpKeyPressed = true;
-        }
-
-        if (!this.world.keyboard.SPACE) {
-            this.jumpKeyPressed = false;
-        }
+    /**
+     * Prüft, ob die lange Idle-Animation laufen soll.
+     *
+     * @returns {boolean}
+     */
+    isLongIdle() {
+        return Date.now() - this.idleStartTime >= 5000;
     }
 
-    jump() {
-        if (this.isJumping || this.isDead()) {
+    /**
+     * Setzt den Idle-Zeitpunkt zurück.
+     *
+     * @returns {void}
+     */
+    resetIdleTimer() {
+        this.idleStartTime = Date.now();
+    }
+
+    /**
+     * Wechselt den Animationszustand.
+     *
+     * @param {string} state
+     * @param {string[]} images
+     * @returns {void}
+     */
+    playState(state, images) {
+        if (this.animationState !== state) {
+            this.animationState = state;
+            this.currentImage = 0;
+        }
+
+        this.playAnimation(images);
+    }
+
+    /**
+     * Spielt die Todesanimation genau einmal ab.
+     *
+     * @returns {void}
+     */
+    playDeadAnimationOnce() {
+        if (this.deadAnimationFinished) {
             return;
         }
 
-        this.isJumping = true;
-        this.speedY = -this.jumpStrength;
+        this.prepareDeadAnimation();
+        this.showNextDeadImage();
     }
 
-    applyGravity() {
-        if (!this.isJumping) {
+    /**
+     * Bereitet die Todesanimation vor.
+     *
+     * @returns {void}
+     */
+    prepareDeadAnimation() {
+        if (this.animationState === 'dead') {
             return;
         }
 
-        this.y += this.speedY;
-        this.speedY += this.acceleration;
-
-        if (this.y >= this.groundY) {
-            this.resetToGround();
-        }
-    }
-
-    resetToGround() {
-        this.y = this.groundY;
-        this.speedY = 0;
-        this.isJumping = false;
-    }
-
-    hit(damage = 20) {
-        if (this.isDead()) {
-            return;
-        }
-
-        this.energy = Math.max(0, this.energy - damage);
-        this.lastHit = Date.now();
+        this.animationState = 'dead';
         this.currentImage = 0;
     }
 
-    isHurt() {
-        const timeSinceLastHit = Date.now() - this.lastHit;
-        return timeSinceLastHit < 600;
+    /**
+     * Zeigt das nächste Bild der Todesanimation.
+     *
+     * @returns {void}
+     */
+    showNextDeadImage() {
+        const lastIndex =
+            this.IMAGES_DEAD.length - 1;
+
+        if (this.currentImage >= lastIndex) {
+            this.img =
+                this.imageCache[
+                    this.IMAGES_DEAD[lastIndex]
+                ];
+
+            this.deadAnimationFinished = true;
+            return;
+        }
+
+        this.img =
+            this.imageCache[
+                this.IMAGES_DEAD[this.currentImage]
+            ];
+
+        this.currentImage++;
     }
 
-    isDead() {
-        return this.energy <= 0;
-    }
-
+    /**
+     * Stoppt alle Intervalle der Spielfigur.
+     *
+     * @returns {void}
+     */
     stop() {
-        this.stopIntervals();
-        this.world = null;
+        super.stop();
     }
 }

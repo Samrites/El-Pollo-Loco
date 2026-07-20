@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" translate="no">
 
 <head>
     <meta charset="UTF-8">
@@ -7,6 +7,11 @@
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="El Pollo Loco – ein Jump-and-Run-Spiel im Browser."
     >
 
     <title>El Pollo Loco</title>
@@ -18,19 +23,27 @@
 
     <link
         rel="icon"
+        type="image/png"
         href="img/2_character_pepe/1_idle/idle/I-1.png"
     >
 </head>
 
-<body onload="init()">
+<body>
 
-    <h1 class="page-title">El Pollo Loco</h1>
+    <h1 class="page-title">
+        El Pollo Loco
+    </h1>
 
-    <main class="game-wrapper">
+    <main
+        id="gameWrapper"
+        class="game-wrapper"
+    >
 
+        <!-- Startbildschirm -->
         <section
             id="startScreen"
             class="screen start-screen"
+            aria-label="Startmenü"
         >
             <div class="menu">
 
@@ -45,7 +58,7 @@
                     type="button"
                     onclick="openInstructions()"
                 >
-                    Anleitung
+                    Hilfe
                 </button>
 
                 <button
@@ -66,23 +79,22 @@
             </div>
         </section>
 
+
+        <!-- Spielbildschirm -->
         <section
             id="gameScreen"
             class="screen d-none"
+            aria-label="Spiel"
         >
             <canvas
                 id="canvas"
                 width="720"
                 height="480"
-            ></canvas>
+            >
+                Dein Browser unterstützt Canvas nicht.
+            </canvas>
 
             <div class="game-ui">
-
-                <div class="game-instructions">
-                    <p>Links / Rechts = Pfeiltasten</p>
-                    <p>Springen = Leertaste</p>
-                    <p>Flasche werfen = D</p>
-                </div>
 
                 <div class="game-controls">
 
@@ -91,9 +103,20 @@
                         id="gameMuteButton"
                         class="control-button"
                         onclick="toggleMute()"
-                        aria-label="Sound ein- oder ausschalten"
+                        aria-label="Sound ausschalten"
+                        title="Sound ein- oder ausschalten"
                     >
                         🔊
+                    </button>
+
+                    <button
+                        type="button"
+                        class="control-button help-control-button"
+                        onclick="openInstructions()"
+                        aria-label="Hilfe öffnen"
+                        title="Hilfe öffnen"
+                    >
+                        Hilfe
                     </button>
 
                     <button
@@ -101,6 +124,7 @@
                         class="control-button"
                         onclick="toggleFullscreen()"
                         aria-label="Vollbild ein- oder ausschalten"
+                        title="Vollbild ein- oder ausschalten"
                     >
                         ⛶
                     </button>
@@ -109,48 +133,41 @@
 
             </div>
 
-            <div class="mobile-buttons">
+
+            <!-- Mobile Steuerung -->
+            <div
+                class="mobile-buttons"
+                aria-label="Mobile Spielsteuerung"
+            >
 
                 <button
                     type="button"
+                    id="btn-left"
                     aria-label="Nach links laufen"
-                    onpointerdown="keyboard.LEFT = true"
-                    onpointerup="keyboard.LEFT = false"
-                    onpointercancel="keyboard.LEFT = false"
-                    onpointerleave="keyboard.LEFT = false"
                 >
                     ⬅
                 </button>
 
                 <button
                     type="button"
+                    id="btn-jump"
                     aria-label="Springen"
-                    onpointerdown="keyboard.SPACE = true"
-                    onpointerup="keyboard.SPACE = false"
-                    onpointercancel="keyboard.SPACE = false"
-                    onpointerleave="keyboard.SPACE = false"
                 >
                     ⬆
                 </button>
 
                 <button
                     type="button"
+                    id="btn-right"
                     aria-label="Nach rechts laufen"
-                    onpointerdown="keyboard.RIGHT = true"
-                    onpointerup="keyboard.RIGHT = false"
-                    onpointercancel="keyboard.RIGHT = false"
-                    onpointerleave="keyboard.RIGHT = false"
                 >
                     ➡
                 </button>
 
                 <button
                     type="button"
+                    id="btn-throw"
                     aria-label="Flasche werfen"
-                    onpointerdown="keyboard.D = true"
-                    onpointerup="keyboard.D = false"
-                    onpointercancel="keyboard.D = false"
-                    onpointerleave="keyboard.D = false"
                 >
                     D
                 </button>
@@ -158,30 +175,42 @@
             </div>
         </section>
 
+
+        <!-- Gewinn- oder Game-over-Bildschirm -->
         <section
             id="endScreen"
             class="screen d-none"
+            aria-label="Spielende"
         >
             <div id="endTitle"></div>
 
-            <button
-                type="button"
-                onclick="restartGame()"
-            >
-                Restart
-            </button>
+            <div class="end-buttons">
 
-            <button
-                type="button"
-                onclick="goHome()"
-            >
-                Home
-            </button>
+                <button
+                    type="button"
+                    onclick="restartGame()"
+                >
+                    Nochmal spielen
+                </button>
+
+                <button
+                    type="button"
+                    onclick="goHome()"
+                >
+                    Zurück zum Menü
+                </button>
+
+            </div>
         </section>
 
+
+        <!-- Hilfe-Popup -->
         <section
             id="instructions"
             class="popup d-none"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="instructionsTitle"
             onclick="closeInstructions()"
         >
             <div
@@ -192,47 +221,143 @@
                     type="button"
                     class="close-btn"
                     onclick="closeInstructions()"
-                    aria-label="Anleitung schließen"
+                    aria-label="Hilfe schließen"
                 >
                     X
                 </button>
 
-                <h2>Spielanleitung</h2>
+                <h2 id="instructionsTitle">
+                    Hilfe
+                </h2>
 
-                <p>➡ Rechts laufen</p>
-                <p>⬅ Links laufen</p>
-                <p>Leertaste = Springen</p>
-                <p>D = Flasche werfen</p>
+                <h3>
+                    Steuerung
+                </h3>
+
+                <p>
+                    ➡ Pfeiltaste rechts:
+                    nach rechts laufen
+                </p>
+
+                <p>
+                    ⬅ Pfeiltaste links:
+                    nach links laufen
+                </p>
+
+                <p>
+                    Leertaste oder Pfeiltaste nach oben:
+                    springen
+                </p>
+
+                <p>
+                    Taste D:
+                    Flasche werfen
+                </p>
+
+                <h3>
+                    Spielziel
+                </h3>
+
+                <p>
+                    Sammle Münzen und Flaschen
+                    und erreiche den Endboss.
+                </p>
+
+                <p>
+                    Besiege normale Hühner
+                    durch einen Sprung von oben.
+                </p>
+
+                <p>
+                    Triff den Endboss mit Flaschen,
+                    bis seine Energie auf null sinkt.
+                </p>
+
+                <h3>
+                    Tipps
+                </h3>
+
+                <p>
+                    Sammle genügend Flaschen
+                    für den Endboss.
+                </p>
+
+                <p>
+                    Achte auf deine Lebensanzeige
+                    oben links.
+                </p>
+
+                <p>
+                    Auf Handy und Tablet muss das
+                    Gerät im Querformat verwendet werden.
+                </p>
+
             </div>
         </section>
 
-        <section class="rotate-warning">
-            <h2>Bitte Gerät drehen</h2>
-            <p>Das Spiel funktioniert im Querformat.</p>
+
+        <!-- Hinweis bei Hochformat -->
+        <section
+            class="rotate-warning"
+            role="status"
+            aria-live="polite"
+        >
+            <h2>
+                Bitte Gerät drehen
+            </h2>
+
+            <p>
+                Das Spiel funktioniert im Querformat.
+            </p>
         </section>
 
     </main>
 
+
+    <!-- Basisklassen -->
     <script src="classes/drawable-object.class.js"></script>
     <script src="classes/movable-object.class.js"></script>
 
+
+    <!-- Hintergrund -->
     <script src="classes/background-object.class.js"></script>
     <script src="classes/cloud.class.js"></script>
 
+
+    <!-- Spielfigur und Gegner -->
     <script src="classes/character.class.js"></script>
     <script src="classes/chicken.class.js"></script>
     <script src="classes/small-chicken.class.js"></script>
     <script src="classes/endboss.class.js"></script>
 
-    <script src="classes/coin.class.js"></script>
-    <script src="classes/status-bar.class.js"></script>
 
-    <script src="classes/throwable-object.class.js"></script>
+    <!-- Sammelobjekte -->
+    <script src="classes/coin.class.js"></script>
     <script src="classes/bottle.class.js"></script>
 
-    <script src="classes/keyboard.class.js"></script>
-    <script src="classes/world.class.js"></script>
 
+    <!-- Anzeigen und Wurfobjekt -->
+    <script src="classes/status-bar.class.js"></script>
+    <script src="classes/throwable-object.class.js"></script>
+
+
+    <!-- Tastatur -->
+    <script src="classes/keyboard.class.js"></script>
+
+
+    <!-- Level -->
+    <script src="classes/level.class.js"></script>
+    <script src="levels/level1.js"></script>
+
+
+    <!-- Spielwelt -->
+    <script src="classes/world.class.js"></script>
+    <script src="classes/world-collisions.class.js"></script>
+    <script src="classes/world-rendering.class.js"></script>
+    <script src="classes/world-restart.class.js"></script>
+
+
+    <!-- Hauptdatei immer zuletzt -->
     <script src="script.js"></script>
 
 </body>

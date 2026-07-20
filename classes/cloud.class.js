@@ -4,10 +4,16 @@ class Cloud extends MovableObject {
     height = 480;
     speed = 0.15;
 
-    constructor(x) {
+    /**
+     * Erstellt eine Wolke.
+     *
+     * @param {number} x
+     */
+    constructor(x = 0) {
         super();
 
         this.x = x;
+
         this.loadImage(
             'img/5_background/layers/4_clouds/full.png'
         );
@@ -15,17 +21,82 @@ class Cloud extends MovableObject {
         this.animate();
     }
 
+    /**
+     * Startet die Bewegung der Wolke.
+     *
+     * @returns {void}
+     */
     animate() {
         this.startInterval(() => {
-            this.x -= this.speed;
-
-            if (this.x < -720) {
-                this.x = 2160;
+            if (!this.canMove()) {
+                return;
             }
+
+            this.moveCloud();
+            this.resetCloudPosition();
         }, 1000 / 60);
     }
 
+    /**
+     * Prüft, ob die Wolke bewegt werden darf.
+     *
+     * @returns {boolean}
+     */
+    canMove() {
+        return (
+            !this.world ||
+            !this.world.gameEnded
+        );
+    }
+
+    /**
+     * Bewegt die Wolke nach links.
+     *
+     * @returns {void}
+     */
+    moveCloud() {
+        this.x -= this.speed;
+    }
+
+    /**
+     * Setzt die Wolke hinter das Level zurück.
+     *
+     * @returns {void}
+     */
+    resetCloudPosition() {
+        if (this.x >= -this.width) {
+            return;
+        }
+
+        this.x = this.getResetPosition();
+    }
+
+    /**
+     * Ermittelt die neue Position der Wolke.
+     *
+     * @returns {number}
+     */
+    getResetPosition() {
+        if (
+            this.world &&
+            typeof this.world.level_end_x === 'number'
+        ) {
+            return (
+                this.world.level_end_x +
+                Math.random() * 1000
+            );
+        }
+
+        return 6000 + Math.random() * 1000;
+    }
+
+    /**
+     * Stoppt die Wolke vollständig.
+     *
+     * @returns {void}
+     */
     stop() {
-        this.stopIntervals();
+        this.speed = 0;
+        super.stop();
     }
 }

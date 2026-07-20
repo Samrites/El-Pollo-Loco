@@ -2,6 +2,14 @@ class StatusBar extends DrawableObject {
     percentage = 100;
     type = 'health';
 
+    /**
+     * Erstellt eine Statusleiste.
+     *
+     * @param {string} type
+     * @param {number} x
+     * @param {number} y
+     * @param {number} percentage
+     */
     constructor(type, x, y, percentage) {
         super();
 
@@ -14,29 +22,118 @@ class StatusBar extends DrawableObject {
         this.setPercentage(percentage);
     }
 
+    /**
+     * Setzt den Prozentwert der Statusleiste.
+     *
+     * @param {number} percentage
+     * @returns {void}
+     */
     setPercentage(percentage) {
-        this.percentage = this.limitPercentage(percentage);
-        this.loadImage(this.getImagePath());
+        this.percentage =
+            this.limitPercentage(percentage);
+
+        this.loadImage(
+            this.getImagePath()
+        );
     }
 
+    /**
+     * Begrenzt den Wert auf 0 bis 100.
+     *
+     * @param {number} percentage
+     * @returns {number}
+     */
     limitPercentage(percentage) {
-        return Math.max(0, Math.min(100, percentage));
+        return Math.max(
+            0,
+            Math.min(100, percentage)
+        );
     }
 
+    /**
+     * Gibt den passenden Bildpfad zurück.
+     *
+     * @returns {string}
+     */
     getImagePath() {
         const value = this.getImageValue();
 
         if (this.type === 'coin') {
-            return `img/7_statusbars/1_statusbar/1_statusbar_coin/orange/${value}.png`;
+            return this.getCoinImagePath(value);
         }
 
         if (this.type === 'bottle') {
-            return `img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/${value}.png`;
+            return this.getBottleImagePath(value);
         }
 
-        return `img/7_statusbars/1_statusbar/2_statusbar_health/green/${value}.png`;
+        if (this.type === 'boss') {
+            return this.getBossImagePath(value);
+        }
+
+        return this.getHealthImagePath(value);
     }
 
+    /**
+     * Gibt den Pfad der Lebensanzeige zurück.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    getHealthImagePath(value) {
+        return (
+            'img/7_statusbars/1_statusbar/' +
+            '2_statusbar_health/green/' +
+            `${value}.png`
+        );
+    }
+
+    /**
+     * Gibt den Pfad der Münzanzeige zurück.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    getCoinImagePath(value) {
+        return (
+            'img/7_statusbars/1_statusbar/' +
+            '1_statusbar_coin/orange/' +
+            `${value}.png`
+        );
+    }
+
+    /**
+     * Gibt den Pfad der Flaschenanzeige zurück.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    getBottleImagePath(value) {
+        return (
+            'img/7_statusbars/1_statusbar/' +
+            '3_statusbar_bottle/orange/' +
+            `${value}.png`
+        );
+    }
+
+    /**
+     * Gibt den Pfad der Bossanzeige zurück.
+     *
+     * @param {number} value
+     * @returns {string}
+     */
+    getBossImagePath(value) {
+        return (
+            'img/7_statusbars/' +
+            '2_statusbar_endboss/blue/' +
+            `blue${value}.png`
+        );
+    }
+
+    /**
+     * Ermittelt die passende Bildstufe.
+     *
+     * @returns {number}
+     */
     getImageValue() {
         if (this.percentage >= 100) {
             return 100;
