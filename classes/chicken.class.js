@@ -1,5 +1,5 @@
 class Chicken extends MovableObject {
-    y = 330;
+    y = 350;
     width = 80;
     height = 80;
     speed = 0.5;
@@ -8,10 +8,10 @@ class Chicken extends MovableObject {
     removalReady = false;
 
     offset = {
-        top: 10,
-        right: 10,
-        bottom: 5,
-        left: 10
+        top: 12,
+        right: 12,
+        bottom: 6,
+        left: 12
     };
 
     IMAGES_WALKING = [
@@ -28,7 +28,6 @@ class Chicken extends MovableObject {
      */
     constructor() {
         super();
-
         this.setRandomPosition();
         this.setRandomSpeed();
         this.loadChickenImages();
@@ -38,10 +37,12 @@ class Chicken extends MovableObject {
     /**
      * Setzt eine zufällige Startposition.
      *
+     * Die Position kann später im Level überschrieben werden.
+     *
      * @returns {void}
      */
     setRandomPosition() {
-        this.x = 500 + Math.random() * 1500;
+        this.x = 500 + Math.random() * 4500;
     }
 
     /**
@@ -51,11 +52,11 @@ class Chicken extends MovableObject {
      */
     setRandomSpeed() {
         this.speed =
-            0.5 + Math.random() * 0.4;
+            0.4 + Math.random() * 0.35;
     }
 
     /**
-     * Lädt die Bilder des Huhns.
+     * Lädt die Lauf- und Todesbilder.
      *
      * @returns {void}
      */
@@ -67,6 +68,23 @@ class Chicken extends MovableObject {
         this.loadImages(
             this.IMAGES_WALKING
         );
+
+        this.loadImageToCache(
+            this.IMAGE_DEAD
+        );
+    }
+
+    /**
+     * Lädt ein einzelnes Bild in den Bildspeicher.
+     *
+     * @param {string} imagePath Bildpfad.
+     * @returns {void}
+     */
+    loadImageToCache(imagePath) {
+        const image = new Image();
+
+        image.src = imagePath;
+        this.imageCache[imagePath] = image;
     }
 
     /**
@@ -80,7 +98,7 @@ class Chicken extends MovableObject {
     }
 
     /**
-     * Startet das Bewegungsintervall.
+     * Startet die Bewegung nach links.
      *
      * @returns {void}
      */
@@ -93,13 +111,13 @@ class Chicken extends MovableObject {
     }
 
     /**
-     * Startet das Animationsintervall.
+     * Startet die Laufanimation.
      *
      * @returns {void}
      */
     startAnimationInterval() {
         this.startInterval(() => {
-            if (!this.isDead) {
+            if (this.canAnimate()) {
                 this.playAnimation(
                     this.IMAGES_WALKING
                 );
@@ -108,7 +126,7 @@ class Chicken extends MovableObject {
     }
 
     /**
-     * Prüft, ob sich das Huhn bewegen darf.
+     * Prüft, ob das Huhn laufen darf.
      *
      * @returns {boolean}
      */
@@ -117,6 +135,19 @@ class Chicken extends MovableObject {
             !this.isDead &&
             (!this.world ||
                 !this.world.gameEnded)
+        );
+    }
+
+    /**
+     * Prüft, ob die Laufanimation laufen darf.
+     *
+     * @returns {boolean}
+     */
+    canAnimate() {
+        return (
+            !this.isDead &&
+            (!this.world ||
+                !this.world.stopDrawing)
         );
     }
 
@@ -132,12 +163,24 @@ class Chicken extends MovableObject {
 
         this.isDead = true;
         this.speed = 0;
-        this.loadImage(this.IMAGE_DEAD);
+        this.showDeadImage();
         this.scheduleRemoval();
     }
 
     /**
-     * Markiert das Huhn später zum Entfernen.
+     * Zeigt das Todesbild aus dem Bildspeicher.
+     *
+     * @returns {void}
+     */
+    showDeadImage() {
+        this.img =
+            this.imageCache[
+                this.IMAGE_DEAD
+            ];
+    }
+
+    /**
+     * Markiert das tote Huhn zum Entfernen.
      *
      * @returns {void}
      */

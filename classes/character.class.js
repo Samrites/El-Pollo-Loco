@@ -81,7 +81,7 @@ class Character extends MovableObject {
     ];
 
     /**
-     * Erstellt die Spielfigur und lädt alle Bilder.
+     * Erstellt Pepe und lädt alle Animationsbilder.
      */
     constructor() {
         super();
@@ -93,7 +93,7 @@ class Character extends MovableObject {
     }
 
     /**
-     * Lädt alle Animationsbilder.
+     * Lädt alle Bilder für Pepes Animationen.
      *
      * @returns {void}
      */
@@ -107,7 +107,7 @@ class Character extends MovableObject {
     }
 
     /**
-     * Startet Bewegungs- und Animationsintervalle.
+     * Startet Bewegung und Animation.
      *
      * @returns {void}
      */
@@ -130,12 +130,12 @@ class Character extends MovableObject {
     }
 
     /**
-     * Prüft, ob die Spielfigur steuerbar ist.
+     * Prüft, ob Pepe gesteuert werden darf.
      *
      * @returns {boolean}
      */
     canMove() {
-        return (
+        return Boolean(
             this.world &&
             !this.world.gameEnded &&
             !this.isDead()
@@ -143,7 +143,7 @@ class Character extends MovableObject {
     }
 
     /**
-     * Verarbeitet Bewegung und Sprung.
+     * Verarbeitet Laufen und Springen.
      *
      * @returns {void}
      */
@@ -159,16 +159,26 @@ class Character extends MovableObject {
      * @returns {void}
      */
     handleMoveRight() {
-        if (
-            !this.world.keyboard.RIGHT ||
-            this.x >= this.world.level_end_x
-        ) {
+        if (!this.canMoveRight()) {
             return;
         }
 
-        this.moveRight();
         this.otherDirection = false;
+        this.moveRight();
+        this.keepInsideLevel();
         this.resetIdleTimer();
+    }
+
+    /**
+     * Prüft, ob Pepe nach rechts laufen darf.
+     *
+     * @returns {boolean}
+     */
+    canMoveRight() {
+        return (
+            this.world.keyboard.RIGHT &&
+            this.x < this.getMaximumX()
+        );
     }
 
     /**
@@ -177,36 +187,91 @@ class Character extends MovableObject {
      * @returns {void}
      */
     handleMoveLeft() {
-        if (
-            !this.world.keyboard.LEFT ||
-            this.x <= 0
-        ) {
+        if (!this.canMoveLeft()) {
             return;
         }
 
-        this.moveLeft();
         this.otherDirection = true;
+        this.moveLeft();
+        this.keepInsideLevel();
         this.resetIdleTimer();
     }
 
     /**
-     * Verarbeitet die Sprungsteuerung.
+     * Prüft, ob Pepe nach links laufen darf.
+     *
+     * @returns {boolean}
+     */
+    canMoveLeft() {
+        return (
+            this.world.keyboard.LEFT &&
+            this.x > 0
+        );
+    }
+
+    /**
+     * Gibt die maximale X-Position zurück.
+     *
+     * @returns {number}
+     */
+    getMaximumX() {
+        return Math.max(
+            0,
+            this.world.level_end_x -
+            this.width
+        );
+    }
+
+    /**
+     * Verhindert, dass Pepe das Level verlässt.
+     *
+     * @returns {void}
+     */
+    keepInsideLevel() {
+        this.x = Math.max(
+            0,
+            Math.min(
+                this.getMaximumX(),
+                this.x
+            )
+        );
+    }
+
+    /**
+     * Prüft die Sprungsteuerung.
      *
      * @returns {void}
      */
     handleJump() {
-        const jumpPressed =
-            this.world.keyboard.SPACE ||
-            this.world.keyboard.UP;
-
-        if (jumpPressed && !this.isAboveGround()) {
-            this.jump();
-            this.resetIdleTimer();
+        if (!this.isJumpPressed()) {
+            return;
         }
+
+        if (this.isAboveGround()) {
+            return;
+        }
+
+        this.jump();
+        this.resetIdleTimer();
     }
 
     /**
-     * Lässt die Spielfigur springen.
+     * Prüft, ob eine Sprungtaste gedrückt ist.
+     *
+     * @returns {boolean}
+     */
+    isJumpPressed() {
+        return (
+            this.world.keyboard.SPACE ||
+            this.world.keyboard.UP
+        );
+    }
+
+    /**
+     * Lässt Pepe springen.
+     *
+     * Bei dieser Schwerkraft bedeutet ein negativer
+     * Wert eine Bewegung nach oben.
      *
      * @returns {void}
      */
@@ -221,10 +286,22 @@ class Character extends MovableObject {
      */
     startAnimationInterval() {
         this.startInterval(() => {
-            if (this.world && !this.world.stopDrawing) {
+            if (this.canPlayAnimation()) {
                 this.playCurrentAnimation();
             }
         }, 100);
+    }
+
+    /**
+     * Prüft, ob eine Animation abgespielt werden darf.
+     *
+     * @returns {boolean}
+     */
+    canPlayAnimation() {
+        return Boolean(
+            this.world &&
+            !this.world.stopDrawing
+        );
     }
 
     /**
@@ -235,17 +312,42 @@ class Character extends MovableObject {
     playCurrentAnimation() {
         if (this.isDead()) {
             this.playDeadAnimationOnce();
-        } else if (this.isHurt()) {
-            this.playState('hurt', this.IMAGES_HURT);
-        } else if (this.isAboveGround()) {
-            this.playState('jump', this.IMAGES_JUMPING);
-        } else if (this.isWalking()) {
-            this.playWalkingAnimation();
-        } else if (this.isLongIdle()) {
-            this.playState('longIdle', this.IMAGES_LONG_IDLE);
-        } else {
-            this.playState('idle', this.IMAGES_IDLE);
+            return;
         }
+
+        if (this.isHurt()) {
+            this.playState(
+                'hurt',
+                this.IMAGES_HURT
+            );
+            return;
+        }
+
+        if (this.isAboveGround()) {
+            this.playState(
+                'jump',
+                this.IMAGES_JUMPING
+            );
+            return;
+        }
+
+        if (this.isWalking()) {
+            this.playWalkingAnimation();
+            return;
+        }
+
+        if (this.isLongIdle()) {
+            this.playState(
+                'longIdle',
+                this.IMAGES_LONG_IDLE
+            );
+            return;
+        }
+
+        this.playState(
+            'idle',
+            this.IMAGES_IDLE
+        );
     }
 
     /**
@@ -271,6 +373,7 @@ class Character extends MovableObject {
      */
     playWalkingAnimation() {
         this.resetIdleTimer();
+
         this.playState(
             'walking',
             this.IMAGES_WALKING
@@ -278,16 +381,20 @@ class Character extends MovableObject {
     }
 
     /**
-     * Prüft, ob die lange Idle-Animation laufen soll.
+     * Prüft, ob Pepe lange genug stillsteht.
      *
      * @returns {boolean}
      */
     isLongIdle() {
-        return Date.now() - this.idleStartTime >= 5000;
+        return (
+            Date.now() -
+            this.idleStartTime >=
+            5000
+        );
     }
 
     /**
-     * Setzt den Idle-Zeitpunkt zurück.
+     * Setzt den Zeitpunkt der letzten Aktivität zurück.
      *
      * @returns {void}
      */
@@ -298,8 +405,8 @@ class Character extends MovableObject {
     /**
      * Wechselt den Animationszustand.
      *
-     * @param {string} state
-     * @param {string[]} images
+     * @param {string} state Name des Zustands.
+     * @param {string[]} images Bilder der Animation.
      * @returns {void}
      */
     playState(state, images) {
@@ -312,7 +419,7 @@ class Character extends MovableObject {
     }
 
     /**
-     * Spielt die Todesanimation genau einmal ab.
+     * Spielt die Todesanimation genau einmal.
      *
      * @returns {void}
      */
@@ -348,26 +455,38 @@ class Character extends MovableObject {
         const lastIndex =
             this.IMAGES_DEAD.length - 1;
 
-        if (this.currentImage >= lastIndex) {
-            this.img =
-                this.imageCache[
-                    this.IMAGES_DEAD[lastIndex]
-                ];
-
-            this.deadAnimationFinished = true;
+        if (this.currentImage > lastIndex) {
+            this.showLastDeadImage(lastIndex);
             return;
         }
 
         this.img =
             this.imageCache[
-                this.IMAGES_DEAD[this.currentImage]
+                this.IMAGES_DEAD[
+                    this.currentImage
+                ]
             ];
 
         this.currentImage++;
     }
 
     /**
-     * Stoppt alle Intervalle der Spielfigur.
+     * Zeigt dauerhaft das letzte Todesbild.
+     *
+     * @param {number} lastIndex
+     * @returns {void}
+     */
+    showLastDeadImage(lastIndex) {
+        this.img =
+            this.imageCache[
+                this.IMAGES_DEAD[lastIndex]
+            ];
+
+        this.deadAnimationFinished = true;
+    }
+
+    /**
+     * Stoppt alle Intervalle und Timeouts.
      *
      * @returns {void}
      */

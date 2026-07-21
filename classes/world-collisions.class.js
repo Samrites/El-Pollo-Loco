@@ -75,14 +75,13 @@ Object.assign(World.prototype, {
         const directionLeft =
             this.character.otherDirection;
 
-        const bottleX = directionLeft
-            ? this.character.x - 20
-            : this.character.x +
-              this.character.width -
-              30;
+        const bottleX =
+            this.getThrowableBottleX(
+                directionLeft
+            );
 
         const bottleY =
-            this.character.y + 90;
+            this.character.y + 95;
 
         const bottle = new ThrowableObject(
             bottleX,
@@ -90,9 +89,46 @@ Object.assign(World.prototype, {
             directionLeft
         );
 
+        this.addThrowableBottle(bottle);
+        this.useCollectedBottle();
+        this.character.resetIdleTimer();
+    },
+
+    /**
+     * Berechnet die horizontale Startposition der Flasche.
+     *
+     * @param {boolean} directionLeft
+     * @returns {number}
+     */
+    getThrowableBottleX(directionLeft) {
+        if (directionLeft) {
+            return this.character.x + 15;
+        }
+
+        return (
+            this.character.x +
+            this.character.width -
+            65
+        );
+    },
+
+    /**
+     * Fügt eine Wurfflasche zur Spielwelt hinzu.
+     *
+     * @param {ThrowableObject} bottle
+     * @returns {void}
+     */
+    addThrowableBottle(bottle) {
         bottle.world = this;
         this.throwableObjects.push(bottle);
+    },
 
+    /**
+     * Verbraucht eine eingesammelte Flasche.
+     *
+     * @returns {void}
+     */
+    useCollectedBottle() {
         this.bottleCount--;
         this.updateBottleBar();
     },
@@ -144,11 +180,23 @@ Object.assign(World.prototype, {
     findHitNormalEnemy(bottle) {
         return this.enemies.find((enemy) => {
             return (
-                this.isNormalEnemy(enemy) &&
-                !enemy.isDead &&
+                this.isLivingNormalEnemy(enemy) &&
                 bottle.isColliding(enemy)
             );
         });
+    },
+
+    /**
+     * Prüft, ob ein normaler Gegner noch lebt.
+     *
+     * @param {MovableObject} enemy
+     * @returns {boolean}
+     */
+    isLivingNormalEnemy(enemy) {
+        return (
+            this.isNormalEnemy(enemy) &&
+            !enemy.isDead
+        );
     },
 
     /**
@@ -159,8 +207,7 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     processBottleEnemyHit(bottle, enemy) {
-        bottle.hitProcessed = true;
-        bottle.splashBottle();
+        this.finishBottleHit(bottle);
         enemy.die();
     },
 
@@ -177,19 +224,33 @@ Object.assign(World.prototype, {
         }
 
         this.throwableObjects.forEach((bottle) => {
-            if (!this.canBottleHit(bottle)) {
-                return;
-            }
-
-            if (!bottle.isColliding(boss)) {
-                return;
-            }
-
-            this.processBottleBossHit(
+            this.checkSingleBottleBossHit(
                 bottle,
                 boss
             );
         });
+    },
+
+    /**
+     * Prüft eine einzelne Flasche gegen den Endboss.
+     *
+     * @param {ThrowableObject} bottle
+     * @param {Endboss} boss
+     * @returns {void}
+     */
+    checkSingleBottleBossHit(bottle, boss) {
+        if (!this.canBottleHit(bottle)) {
+            return;
+        }
+
+        if (!bottle.isColliding(boss)) {
+            return;
+        }
+
+        this.processBottleBossHit(
+            bottle,
+            boss
+        );
     },
 
     /**
@@ -200,23 +261,41 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     processBottleBossHit(bottle, boss) {
-        if (
-            boss.isDead ||
-            boss.isHurt
-        ) {
+        if (!this.canBossReceiveBottleHit(boss)) {
             return;
         }
 
         boss.hit();
-
-        bottle.hitProcessed = true;
-        bottle.splashBottle();
-
+        this.finishBottleHit(bottle);
         this.updateBossBar();
 
         if (boss.isDead) {
             this.finishGameWithWin();
         }
+    },
+
+    /**
+     * Prüft, ob der Endboss Schaden erhalten darf.
+     *
+     * @param {Endboss} boss
+     * @returns {boolean}
+     */
+    canBossReceiveBottleHit(boss) {
+        return (
+            !boss.isDead &&
+            !boss.isHurt
+        );
+    },
+
+    /**
+     * Beendet einen Flaschentreffer.
+     *
+     * @param {ThrowableObject} bottle
+     * @returns {void}
+     */
+    finishBottleHit(bottle) {
+        bottle.hitProcessed = true;
+        bottle.splashBottle();
     },
 
     /**
@@ -276,15 +355,9 @@ Object.assign(World.prototype, {
         const enemyBox =
             enemy.getHitbox();
 
-        return (
-            this.hasHorizontalStompOverlap(
-                characterBox,
-                enemyBox
-            ) &&
-            this.hasVerticalStompOverlap(
-                characterBox,
-                enemyBox
-            )
+        return this.hasStompCollision(
+            characterBox,
+            enemyBox
         );
     },
 
@@ -296,9 +369,31 @@ Object.assign(World.prototype, {
      */
     isValidStompEnemy(enemy) {
         return (
-            this.isNormalEnemy(enemy) &&
-            !enemy.isDead &&
+            this.isLivingNormalEnemy(enemy) &&
             this.isCharacterFalling()
+        );
+    },
+
+    /**
+     * Prüft die vollständige Sprungkollision.
+     *
+     * @param {Object} characterBox
+     * @param {Object} enemyBox
+     * @returns {boolean}
+     */
+    hasStompCollision(
+        characterBox,
+        enemyBox
+    ) {
+        return (
+            this.hasHorizontalStompOverlap(
+                characterBox,
+                enemyBox
+            ) &&
+            this.hasVerticalStompOverlap(
+                characterBox,
+                enemyBox
+            )
         );
     },
 
@@ -356,7 +451,25 @@ Object.assign(World.prototype, {
      */
     processJumpOnEnemy(enemy) {
         enemy.die();
+        this.placeCharacterAboveEnemy(enemy);
         this.bounceCharacter();
+        this.character.resetIdleTimer();
+    },
+
+    /**
+     * Positioniert Pepe oberhalb des Gegners.
+     *
+     * @param {Chicken|SmallChicken} enemy
+     * @returns {void}
+     */
+    placeCharacterAboveEnemy(enemy) {
+        const enemyBox = enemy.getHitbox();
+
+        this.character.y =
+            enemyBox.top -
+            this.character.height +
+            this.character.offset.bottom -
+            1;
     },
 
     /**
@@ -375,14 +488,24 @@ Object.assign(World.prototype, {
      */
     checkCharacterEnemyCollisions() {
         this.enemies.forEach((enemy) => {
-            if (!this.canEnemyDamageCharacter(enemy)) {
-                return;
-            }
-
-            if (this.character.isColliding(enemy)) {
-                this.damageCharacter();
-            }
+            this.checkSingleEnemyCollision(enemy);
         });
+    },
+
+    /**
+     * Prüft eine einzelne Gegnerkollision.
+     *
+     * @param {MovableObject} enemy
+     * @returns {void}
+     */
+    checkSingleEnemyCollision(enemy) {
+        if (!this.canEnemyDamageCharacter(enemy)) {
+            return;
+        }
+
+        if (this.character.isColliding(enemy)) {
+            this.damageCharacter();
+        }
     },
 
     /**
@@ -393,8 +516,7 @@ Object.assign(World.prototype, {
      */
     canEnemyDamageCharacter(enemy) {
         return (
-            this.isNormalEnemy(enemy) &&
-            !enemy.isDead &&
+            this.isLivingNormalEnemy(enemy) &&
             !this.canJumpOnEnemy(enemy)
         );
     },
@@ -407,17 +529,27 @@ Object.assign(World.prototype, {
     checkCharacterBossCollision() {
         const boss = this.getEndboss();
 
-        if (
-            !boss ||
-            boss.isDead ||
-            !boss.isActivated
-        ) {
+        if (!this.canBossDamageCharacter(boss)) {
             return;
         }
 
         if (this.character.isColliding(boss)) {
             this.damageCharacter();
         }
+    },
+
+    /**
+     * Prüft, ob der Endboss Pepe verletzen darf.
+     *
+     * @param {Endboss|undefined} boss
+     * @returns {boolean}
+     */
+    canBossDamageCharacter(boss) {
+        return Boolean(
+            boss &&
+            !boss.isDead &&
+            boss.isActivated
+        );
     },
 
     /**
@@ -431,8 +563,8 @@ Object.assign(World.prototype, {
         }
 
         this.lastCharacterHit = Date.now();
-
         this.character.hit(20);
+        this.character.resetIdleTimer();
         this.updateHealthBar();
 
         if (this.character.isDead()) {
