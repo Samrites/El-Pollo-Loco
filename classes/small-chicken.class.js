@@ -1,17 +1,17 @@
 class SmallChicken extends MovableObject {
-    y = 360;
+    y = 370;
     width = 60;
     height = 60;
-    speed = 1.5;
+    speed = 1;
 
     isDead = false;
     removalReady = false;
 
     offset = {
-        top: 8,
-        right: 8,
-        bottom: 4,
-        left: 8
+        top: 10,
+        right: 10,
+        bottom: 5,
+        left: 10
     };
 
     IMAGES_WALKING = [
@@ -26,18 +26,29 @@ class SmallChicken extends MovableObject {
     /**
      * Erstellt ein kleines Huhn.
      *
-     * @param {number} x
+     * @param {number} x Horizontale Startposition.
      */
     constructor(x = 1100) {
         super();
 
         this.x = x;
+        this.setRandomSpeed();
         this.loadChickenImages();
         this.animate();
     }
 
     /**
-     * Lädt die Bilder des kleinen Huhns.
+     * Setzt eine leicht zufällige Geschwindigkeit.
+     *
+     * @returns {void}
+     */
+    setRandomSpeed() {
+        this.speed =
+            0.9 + Math.random() * 0.35;
+    }
+
+    /**
+     * Lädt alle Lauf- und Todesbilder.
      *
      * @returns {void}
      */
@@ -49,6 +60,10 @@ class SmallChicken extends MovableObject {
         this.loadImages(
             this.IMAGES_WALKING
         );
+
+        this.loadImages([
+            this.IMAGE_DEAD
+        ]);
     }
 
     /**
@@ -62,7 +77,7 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Startet das Bewegungsintervall.
+     * Startet die Bewegung nach links.
      *
      * @returns {void}
      */
@@ -75,13 +90,13 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Startet das Animationsintervall.
+     * Startet die Laufanimation.
      *
      * @returns {void}
      */
     startAnimationInterval() {
         this.startInterval(() => {
-            if (!this.isDead) {
+            if (this.canAnimate()) {
                 this.playAnimation(
                     this.IMAGES_WALKING
                 );
@@ -103,6 +118,19 @@ class SmallChicken extends MovableObject {
     }
 
     /**
+     * Prüft, ob die Laufanimation abgespielt werden darf.
+     *
+     * @returns {boolean}
+     */
+    canAnimate() {
+        return (
+            !this.isDead &&
+            (!this.world ||
+                !this.world.stopDrawing)
+        );
+    }
+
+    /**
      * Lässt das kleine Huhn sterben.
      *
      * @returns {void}
@@ -114,12 +142,24 @@ class SmallChicken extends MovableObject {
 
         this.isDead = true;
         this.speed = 0;
-        this.loadImage(this.IMAGE_DEAD);
+        this.showDeadImage();
         this.scheduleRemoval();
     }
 
     /**
-     * Markiert das kleine Huhn später zum Entfernen.
+     * Zeigt das Todesbild des kleinen Huhns.
+     *
+     * @returns {void}
+     */
+    showDeadImage() {
+        this.img =
+            this.imageCache[
+                this.IMAGE_DEAD
+            ];
+    }
+
+    /**
+     * Markiert das tote Huhn später zum Entfernen.
      *
      * @returns {void}
      */
@@ -131,7 +171,7 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Stoppt das kleine Huhn vollständig.
+     * Stoppt Bewegung, Intervalle und Timeouts.
      *
      * @returns {void}
      */
