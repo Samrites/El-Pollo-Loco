@@ -94,6 +94,7 @@
                 Dein Browser unterstützt Canvas nicht.
             </canvas>
 
+            <!-- Obere Spielbuttons -->
             <div class="game-ui">
 
                 <div class="game-controls">
@@ -140,37 +141,48 @@
                 aria-label="Mobile Spielsteuerung"
             >
 
-                <button
-                    type="button"
-                    id="btn-left"
-                    aria-label="Nach links laufen"
-                >
-                    ⬅
-                </button>
+                <!-- Linker Daumen: Laufen -->
+                <div class="mobile-buttons-left">
 
-                <button
-                    type="button"
-                    id="btn-jump"
-                    aria-label="Springen"
-                >
-                    ⬆
-                </button>
+                    <button
+                        type="button"
+                        id="btn-left"
+                        aria-label="Nach links laufen"
+                    >
+                        ◀
+                    </button>
 
-                <button
-                    type="button"
-                    id="btn-right"
-                    aria-label="Nach rechts laufen"
-                >
-                    ➡
-                </button>
+                    <button
+                        type="button"
+                        id="btn-right"
+                        aria-label="Nach rechts laufen"
+                    >
+                        ▶
+                    </button>
 
-                <button
-                    type="button"
-                    id="btn-throw"
-                    aria-label="Flasche werfen"
-                >
-                    D
-                </button>
+                </div>
+
+
+                <!-- Rechter Daumen: Springen und Werfen -->
+                <div class="mobile-buttons-right">
+
+                    <button
+                        type="button"
+                        id="btn-jump"
+                        aria-label="Springen"
+                    >
+                        ▲
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btn-throw"
+                        aria-label="Flasche werfen"
+                    >
+                        D
+                    </button>
+
+                </div>
 
             </div>
         </section>
@@ -188,6 +200,7 @@
 
                 <button
                     type="button"
+                    id="restartButton"
                     onclick="restartGame()"
                 >
                     Nochmal spielen
@@ -195,6 +208,7 @@
 
                 <button
                     type="button"
+                    id="homeButton"
                     onclick="goHome()"
                 >
                     Zurück zum Menü
@@ -235,12 +249,12 @@
                 </h3>
 
                 <p>
-                    ➡ Pfeiltaste rechts:
+                    Pfeiltaste rechts:
                     nach rechts laufen
                 </p>
 
                 <p>
-                    ⬅ Pfeiltaste links:
+                    Pfeiltaste links:
                     nach links laufen
                 </p>
 
@@ -336,7 +350,7 @@
     <script src="classes/bottle.class.js"></script>
 
 
-    <!-- Anzeigen und Wurfobjekt -->
+    <!-- Anzeigen und Wurfobjekte -->
     <script src="classes/status-bar.class.js"></script>
     <script src="classes/throwable-object.class.js"></script>
 
