@@ -1,18 +1,18 @@
 class Bottle extends MovableObject {
     offset = {
-        top: 8,
-        right: 10,
-        bottom: 5,
-        left: 10
+        top: 16,
+        right: 15,
+        bottom: 10,
+        left: 15
     };
 
     /**
-     * Erstellt eine sammelbare Flasche.
+     * Erstellt eine sammelbare Salsa-Flasche.
      *
-     * @param {number} x
-     * @param {number} y
+     * @param {number} x Horizontale Position.
+     * @param {number} y Vertikale Position.
      */
-    constructor(x = 400, y = 350) {
+    constructor(x = 400, y = 360) {
         super();
 
         this.x = x;

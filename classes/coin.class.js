@@ -1,16 +1,16 @@
 class Coin extends MovableObject {
     offset = {
-        top: 8,
-        right: 8,
-        bottom: 8,
-        left: 8
+        top: 16,
+        right: 16,
+        bottom: 16,
+        left: 16
     };
 
     /**
      * Erstellt eine sammelbare Münze.
      *
-     * @param {number} x
-     * @param {number} y
+     * @param {number} x Horizontale Position.
+     * @param {number} y Vertikale Position.
      */
     constructor(x = 280, y = 280) {
         super();

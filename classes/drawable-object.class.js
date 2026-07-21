@@ -11,10 +11,14 @@ class DrawableObject {
     /**
      * Lädt ein einzelnes Bild.
      *
-     * @param {string} path
+     * @param {string} path Bildpfad.
      * @returns {void}
      */
     loadImage(path) {
+        if (!path) {
+            return;
+        }
+
         this.img = new Image();
         this.img.src = path;
     }
@@ -22,7 +26,7 @@ class DrawableObject {
     /**
      * Lädt mehrere Bilder in den Bildspeicher.
      *
-     * @param {string[]} images
+     * @param {string[]} images Bildpfade.
      * @returns {void}
      */
     loadImages(images) {
@@ -31,42 +35,34 @@ class DrawableObject {
         }
 
         images.forEach((path) => {
-            const image = new Image();
-            image.src = path;
-            this.imageCache[path] = image;
+            this.loadImageToCache(path);
         });
     }
 
     /**
-     * Spielt eine Bildanimation ab.
+     * Lädt ein Bild in den Bildspeicher.
      *
-     * @param {string[]} images
+     * @param {string} path Bildpfad.
      * @returns {void}
      */
-    playAnimation(images) {
-        if (!Array.isArray(images) || images.length === 0) {
+    loadImageToCache(path) {
+        if (!path || this.imageCache[path]) {
             return;
         }
 
-        const index = this.currentImage % images.length;
-        const path = images[index];
-        const image = this.imageCache[path];
-
-        if (image) {
-            this.img = image;
-        }
-
-        this.currentImage++;
+        const image = new Image();
+        image.src = path;
+        this.imageCache[path] = image;
     }
 
     /**
      * Zeichnet das Objekt auf das Canvas.
      *
-     * @param {CanvasRenderingContext2D} ctx
+     * @param {CanvasRenderingContext2D} ctx Canvas-Kontext.
      * @returns {void}
      */
     draw(ctx) {
-        if (!ctx || !this.img) {
+        if (!this.canDraw(ctx)) {
             return;
         }
 
@@ -80,9 +76,24 @@ class DrawableObject {
     }
 
     /**
-     * Reservierte Methode für Kollisionsrahmen.
+     * Prüft, ob das Objekt gezeichnet werden kann.
      *
-     * @param {CanvasRenderingContext2D} ctx
+     * @param {CanvasRenderingContext2D} ctx Canvas-Kontext.
+     * @returns {boolean}
+     */
+    canDraw(ctx) {
+        return Boolean(
+            ctx &&
+            this.img &&
+            this.img.complete &&
+            this.img.naturalWidth > 0
+        );
+    }
+
+    /**
+     * Reservierte Methode für einen Kollisionsrahmen.
+     *
+     * @param {CanvasRenderingContext2D} ctx Canvas-Kontext.
      * @returns {void}
      */
     drawFrame(ctx) {
