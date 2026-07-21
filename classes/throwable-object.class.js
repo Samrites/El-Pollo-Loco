@@ -28,18 +28,18 @@ class ThrowableObject extends MovableObject {
     removeFromWorld = false;
 
     offset = {
-        top: 10,
-        right: 10,
-        bottom: 10,
-        left: 10
+        top: 12,
+        right: 12,
+        bottom: 12,
+        left: 12
     };
 
     /**
      * Erstellt eine geworfene Flasche.
      *
-     * @param {number} x
-     * @param {number} y
-     * @param {boolean} otherDirection
+     * @param {number} x Horizontale Startposition.
+     * @param {number} y Vertikale Startposition.
+     * @param {boolean} otherDirection Wurfrichtung nach links.
      */
     constructor(x, y, otherDirection = false) {
         super();
@@ -47,18 +47,16 @@ class ThrowableObject extends MovableObject {
         this.x = x;
         this.y = y;
         this.otherDirection = otherDirection;
-        this.width = 60;
-        this.height = 80;
+        this.width = 50;
+        this.height = 70;
 
         this.loadBottleImages();
         this.loadImage(this.IMAGES_ROTATION[0]);
-        this.startThrowMovement();
-        this.startBottleAnimation();
-        playBottleThrowSound();
+        this.startThrow();
     }
 
     /**
-     * Lädt Rotations- und Splash-Bilder.
+     * Lädt alle Rotations- und Splash-Bilder.
      *
      * @returns {void}
      */
@@ -68,7 +66,32 @@ class ThrowableObject extends MovableObject {
     }
 
     /**
-     * Startet die Bewegung der Flasche.
+     * Startet Bewegung, Animation und Sound.
+     *
+     * @returns {void}
+     */
+    startThrow() {
+        this.startThrowMovement();
+        this.startBottleAnimation();
+        this.playThrowSound();
+    }
+
+    /**
+     * Spielt den Wurfsound ab.
+     *
+     * @returns {void}
+     */
+    playThrowSound() {
+        if (
+            typeof playBottleThrowSound ===
+            'function'
+        ) {
+            playBottleThrowSound();
+        }
+    }
+
+    /**
+     * Startet die Flugbewegung.
      *
      * @returns {void}
      */
@@ -78,8 +101,7 @@ class ThrowableObject extends MovableObject {
                 return;
             }
 
-            this.moveBottleHorizontally();
-            this.moveBottleVertically();
+            this.updateBottlePosition();
             this.checkGroundImpact();
         }, 1000 / 60);
     }
@@ -104,7 +126,17 @@ class ThrowableObject extends MovableObject {
     }
 
     /**
-     * Bewegt die Flasche horizontal.
+     * Aktualisiert die Position der Flasche.
+     *
+     * @returns {void}
+     */
+    updateBottlePosition() {
+        this.moveBottleHorizontally();
+        this.moveBottleVertically();
+    }
+
+    /**
+     * Bewegt die Flasche nach links oder rechts.
      *
      * @returns {void}
      */
@@ -112,11 +144,12 @@ class ThrowableObject extends MovableObject {
         const direction =
             this.otherDirection ? -1 : 1;
 
-        this.x += this.speedX * direction;
+        this.x +=
+            this.speedX * direction;
     }
 
     /**
-     * Bewegt die Flasche vertikal.
+     * Bewegt die Flasche nach oben und unten.
      *
      * @returns {void}
      */
@@ -140,7 +173,7 @@ class ThrowableObject extends MovableObject {
     }
 
     /**
-     * Startet die Flaschenanimation.
+     * Startet die Rotations- und Splash-Animation.
      *
      * @returns {void}
      */
@@ -155,7 +188,7 @@ class ThrowableObject extends MovableObject {
     }
 
     /**
-     * Wählt Rotation oder Splash aus.
+     * Wählt die aktuelle Animation aus.
      *
      * @returns {void}
      */
@@ -180,6 +213,16 @@ class ThrowableObject extends MovableObject {
             return;
         }
 
+        this.showCurrentSplashFrame();
+        this.advanceSplashAnimation();
+    }
+
+    /**
+     * Zeigt das aktuelle Splash-Bild.
+     *
+     * @returns {void}
+     */
+    showCurrentSplashFrame() {
         const imagePath =
             this.IMAGES_SPLASH[
                 this.splashFrameIndex
@@ -191,8 +234,6 @@ class ThrowableObject extends MovableObject {
         if (image) {
             this.img = image;
         }
-
-        this.advanceSplashAnimation();
     }
 
     /**

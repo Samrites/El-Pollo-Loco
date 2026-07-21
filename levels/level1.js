@@ -1,5 +1,5 @@
 /**
- * Erstellt das erste Level.
+ * Erstellt das erste Spiellevel.
  *
  * @returns {Level}
  */
@@ -39,29 +39,29 @@ function createEndboss() {
  */
 function createEnemies(endboss) {
     return [
-        placeEnemy(new Chicken(), 650),
-        placeEnemy(new SmallChicken(1050), 1050),
-        placeEnemy(new Chicken(), 1450),
-        placeEnemy(new Chicken(), 1850),
-        placeEnemy(new SmallChicken(2250), 2250),
-        placeEnemy(new Chicken(), 2650),
-        placeEnemy(new SmallChicken(3100), 3100),
-        placeEnemy(new Chicken(), 3500),
-        placeEnemy(new Chicken(), 3950),
-        placeEnemy(new SmallChicken(4350), 4350),
-        placeEnemy(new Chicken(), 4750),
+        createEnemy(new Chicken(), 650),
+        createEnemy(new SmallChicken(), 1050),
+        createEnemy(new Chicken(), 1450),
+        createEnemy(new Chicken(), 1850),
+        createEnemy(new SmallChicken(), 2250),
+        createEnemy(new Chicken(), 2650),
+        createEnemy(new SmallChicken(), 3100),
+        createEnemy(new Chicken(), 3500),
+        createEnemy(new Chicken(), 3950),
+        createEnemy(new SmallChicken(), 4350),
+        createEnemy(new Chicken(), 4750),
         endboss
     ];
 }
 
 /**
- * Setzt die X-Position eines Gegners.
+ * Setzt die horizontale Position eines Gegners.
  *
  * @param {MovableObject} enemy
  * @param {number} x
  * @returns {MovableObject}
  */
-function placeEnemy(enemy, x) {
+function createEnemy(enemy, x) {
     enemy.x = x;
     return enemy;
 }
@@ -93,12 +93,17 @@ function createClouds() {
  */
 function createBackgroundObjects() {
     return createBackgroundPositions().flatMap(
-        (x, index) => createBackgroundLayerSet(index, x)
+        (x, index) => {
+            return createBackgroundLayers(
+                x,
+                index
+            );
+        }
     );
 }
 
 /**
- * Gibt alle Hintergrundpositionen zurück.
+ * Gibt alle Positionen der Hintergrundabschnitte zurück.
  *
  * @returns {number[]}
  */
@@ -121,78 +126,53 @@ function createBackgroundPositions() {
 /**
  * Erstellt einen vollständigen Hintergrundabschnitt.
  *
- * @param {number} index
  * @param {number} x
+ * @param {number} index
  * @returns {BackgroundObject[]}
  */
-function createBackgroundLayerSet(index, x) {
-    const imageNumber = index % 2 === 1 ? 1 : 2;
+function createBackgroundLayers(x, index) {
+    const imageNumber =
+        index % 2 === 1 ? 1 : 2;
 
     return [
-        createAirLayer(x),
-        createThirdLayer(x, imageNumber),
-        createSecondLayer(x, imageNumber),
-        createFirstLayer(x, imageNumber)
+        createBackgroundObject(
+            'img/5_background/layers/air.png',
+            x
+        ),
+        createBackgroundObject(
+            `img/5_background/layers/3_third_layer/${imageNumber}.png`,
+            x
+        ),
+        createBackgroundObject(
+            `img/5_background/layers/2_second_layer/${imageNumber}.png`,
+            x
+        ),
+        createBackgroundObject(
+            `img/5_background/layers/1_first_layer/${imageNumber}.png`,
+            x
+        )
     ];
 }
 
 /**
- * Erstellt die Luftschicht.
+ * Erstellt ein einzelnes Hintergrundobjekt.
  *
+ * @param {string} imagePath
  * @param {number} x
  * @returns {BackgroundObject}
  */
-function createAirLayer(x) {
+function createBackgroundObject(
+    imagePath,
+    x
+) {
     return new BackgroundObject(
-        'img/5_background/layers/air.png',
+        imagePath,
         x
     );
 }
 
 /**
- * Erstellt die dritte Hintergrundschicht.
- *
- * @param {number} x
- * @param {number} imageNumber
- * @returns {BackgroundObject}
- */
-function createThirdLayer(x, imageNumber) {
-    return new BackgroundObject(
-        `img/5_background/layers/3_third_layer/${imageNumber}.png`,
-        x
-    );
-}
-
-/**
- * Erstellt die zweite Hintergrundschicht.
- *
- * @param {number} x
- * @param {number} imageNumber
- * @returns {BackgroundObject}
- */
-function createSecondLayer(x, imageNumber) {
-    return new BackgroundObject(
-        `img/5_background/layers/2_second_layer/${imageNumber}.png`,
-        x
-    );
-}
-
-/**
- * Erstellt die erste Hintergrundschicht.
- *
- * @param {number} x
- * @param {number} imageNumber
- * @returns {BackgroundObject}
- */
-function createFirstLayer(x, imageNumber) {
-    return new BackgroundObject(
-        `img/5_background/layers/1_first_layer/${imageNumber}.png`,
-        x
-    );
-}
-
-/**
- * Erstellt alle Münzen.
+ * Erstellt alle sammelbaren Münzen.
  *
  * @returns {Coin[]}
  */
@@ -218,14 +198,14 @@ function createCoins() {
  */
 function createBottles() {
     return [
-        new Bottle(550, 340),
-        new Bottle(1150, 340),
-        new Bottle(1750, 340),
-        new Bottle(2350, 340),
-        new Bottle(2950, 340),
-        new Bottle(3550, 340),
-        new Bottle(4150, 340),
-        new Bottle(4750, 340),
-        new Bottle(5150, 340)
+        new Bottle(550, 360),
+        new Bottle(1150, 360),
+        new Bottle(1750, 360),
+        new Bottle(2350, 360),
+        new Bottle(2950, 360),
+        new Bottle(3550, 360),
+        new Bottle(4150, 360),
+        new Bottle(4750, 360),
+        new Bottle(5150, 360)
     ];
 }

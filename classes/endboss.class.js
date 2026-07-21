@@ -3,7 +3,7 @@ class Endboss extends MovableObject {
     height = 400;
     x = 5650;
     y = 55;
-    speed = 2.5;
+    speed = 3;
 
     energy = 7;
     maxEnergy = 7;
@@ -17,6 +17,7 @@ class Endboss extends MovableObject {
 
     phase = 'alert';
     moveDirection = -1;
+
     deadFrameIndex = 0;
     deadAnimationFinished = false;
 
@@ -62,14 +63,14 @@ class Endboss extends MovableObject {
     ];
 
     offset = {
-        top: 55,
-        right: 45,
+        top: 60,
+        right: 50,
         bottom: 20,
-        left: 45
+        left: 50
     };
 
     /**
-     * Erstellt den Endboss.
+     * Erstellt den Endboss und lädt alle Bilder.
      */
     constructor() {
         super();
@@ -80,7 +81,7 @@ class Endboss extends MovableObject {
     }
 
     /**
-     * Lädt alle Bilder des Endbosses.
+     * Lädt alle Animationsbilder des Endbosses.
      *
      * @returns {void}
      */
@@ -109,19 +110,19 @@ class Endboss extends MovableObject {
      */
     startMovementInterval() {
         this.startInterval(() => {
-            if (this.canMoveBoss()) {
-                this.updateBossMovement();
+            if (this.canUpdateBoss()) {
+                this.updateBoss();
             }
         }, 1000 / 60);
     }
 
     /**
-     * Prüft, ob der Endboss bewegt werden darf.
+     * Prüft, ob der Boss aktualisiert werden darf.
      *
      * @returns {boolean}
      */
-    canMoveBoss() {
-        if (this.isDead || !this.world) {
+    canUpdateBoss() {
+        if (!this.world || this.isDead) {
             return false;
         }
 
@@ -134,7 +135,7 @@ class Endboss extends MovableObject {
     }
 
     /**
-     * Aktiviert den Endboss in der Nähe der Spielfigur.
+     * Aktiviert den Boss, wenn Pepe nahe genug ist.
      *
      * @returns {void}
      */
@@ -143,46 +144,55 @@ class Endboss extends MovableObject {
             return;
         }
 
-        const activationPoint = this.x - 600;
+        const activationPoint =
+            this.x - 700;
 
-        if (this.world.character.x >= activationPoint) {
+        if (
+            this.world.character.x >=
+            activationPoint
+        ) {
             this.activateBoss();
         }
     }
 
     /**
-     * Aktiviert den Endboss.
+     * Startet die Alarmphase des Bosses.
      *
      * @returns {void}
      */
     activateBoss() {
         this.isActivated = true;
         this.phase = 'alert';
+        this.currentImage = 0;
 
         this.startTimeout(() => {
             if (!this.isDead) {
                 this.phase = 'walking';
+                this.currentImage = 0;
             }
         }, 900);
     }
 
     /**
-     * Aktualisiert die Bewegung des Endbosses.
+     * Aktualisiert Bewegung und Angriffsphase.
      *
      * @returns {void}
      */
-    updateBossMovement() {
-        if (this.phase === 'alert') {
+    updateBoss() {
+        if (
+            this.phase === 'alert' ||
+            this.isHurt
+        ) {
             return;
         }
 
         this.updateMoveDirection();
-        this.moveWithinBoundaries();
         this.updateAttackPhase();
+        this.moveTowardsCharacter();
     }
 
     /**
-     * Bestimmt die Laufrichtung zur Spielfigur.
+     * Bestimmt die Richtung zur Spielfigur.
      *
      * @returns {void}
      */
@@ -197,38 +207,104 @@ class Endboss extends MovableObject {
         if (characterCenter < bossCenter) {
             this.moveDirection = -1;
             this.otherDirection = false;
-        } else {
-            this.moveDirection = 1;
-            this.otherDirection = true;
+            return;
         }
+
+        this.moveDirection = 1;
+        this.otherDirection = true;
     }
 
     /**
-     * Bewegt den Boss innerhalb seiner Grenzen.
-     *
-     * @returns {void}
-     */
-    moveWithinBoundaries() {
-        this.x += this.speed * this.moveDirection;
-
-        this.x = Math.max(
-            this.leftBoundary,
-            Math.min(this.rightBoundary, this.x)
-        );
-    }
-
-    /**
-     * Wechselt abhängig vom Abstand zur Angriffsanimation.
+     * Wechselt abhängig vom Abstand zwischen Laufen und Angriff.
      *
      * @returns {void}
      */
     updateAttackPhase() {
-        const distance = Math.abs(
-            this.world.character.x - this.x
-        );
+        const distance =
+            this.getCharacterDistance();
 
-        this.phase =
-            distance < 260 ? 'attack' : 'walking';
+        const nextPhase =
+            distance < 250
+                ? 'attack'
+                : 'walking';
+
+        if (this.phase !== nextPhase) {
+            this.phase = nextPhase;
+            this.currentImage = 0;
+        }
+    }
+
+    /**
+     * Gibt den horizontalen Abstand zu Pepe zurück.
+     *
+     * @returns {number}
+     */
+    getCharacterDistance() {
+        const characterCenter =
+            this.world.character.x +
+            this.world.character.width / 2;
+
+        const bossCenter =
+            this.x + this.width / 2;
+
+        return Math.abs(
+            characterCenter - bossCenter
+        );
+    }
+
+    /**
+     * Bewegt den Boss in Richtung Pepe.
+     *
+     * Der Boss bewegt sich beim Angriff langsamer weiter,
+     * damit er nicht plötzlich vollständig stehen bleibt.
+     *
+     * @returns {void}
+     */
+    moveTowardsCharacter() {
+        const movementSpeed =
+            this.getCurrentSpeed();
+
+        this.x +=
+            movementSpeed *
+            this.moveDirection;
+
+        this.keepInsideBoundaries();
+    }
+
+    /**
+     * Berechnet die aktuelle Geschwindigkeit.
+     *
+     * Bei wenig Energie wird der Boss schneller.
+     *
+     * @returns {number}
+     */
+    getCurrentSpeed() {
+        let currentSpeed = this.speed;
+
+        if (this.energy <= 3) {
+            currentSpeed += 1;
+        }
+
+        if (this.phase === 'attack') {
+            currentSpeed *= 0.55;
+        }
+
+        return currentSpeed;
+    }
+
+    /**
+     * Verhindert, dass der Boss seinen Bereich verlässt.
+     *
+     * @returns {void}
+     */
+    keepInsideBoundaries() {
+        this.x = Math.max(
+            this.leftBoundary,
+            Math.min(
+                this.rightBoundary,
+                this.x
+            )
+        );
     }
 
     /**
@@ -238,14 +314,26 @@ class Endboss extends MovableObject {
      */
     startAnimationInterval() {
         this.startInterval(() => {
-            if (!this.world || !this.world.stopDrawing) {
+            if (this.canPlayAnimation()) {
                 this.playCurrentAnimation();
             }
-        }, 150);
+        }, 140);
     }
 
     /**
-     * Spielt die passende Animation ab.
+     * Prüft, ob eine Bossanimation laufen darf.
+     *
+     * @returns {boolean}
+     */
+    canPlayAnimation() {
+        return (
+            !this.world ||
+            !this.world.stopDrawing
+        );
+    }
+
+    /**
+     * Spielt die passende Bossanimation.
      *
      * @returns {void}
      */
@@ -256,25 +344,36 @@ class Endboss extends MovableObject {
         }
 
         if (this.isHurt) {
-            this.playAnimation(this.IMAGES_HURT);
+            this.playAnimation(
+                this.IMAGES_HURT
+            );
             return;
         }
 
-        if (!this.isActivated || this.phase === 'alert') {
-            this.playAnimation(this.IMAGES_ALERT);
+        if (
+            !this.isActivated ||
+            this.phase === 'alert'
+        ) {
+            this.playAnimation(
+                this.IMAGES_ALERT
+            );
             return;
         }
 
         if (this.phase === 'attack') {
-            this.playAnimation(this.IMAGES_ATTACK);
+            this.playAnimation(
+                this.IMAGES_ATTACK
+            );
             return;
         }
 
-        this.playAnimation(this.IMAGES_WALKING);
+        this.playAnimation(
+            this.IMAGES_WALKING
+        );
     }
 
     /**
-     * Verarbeitet einen Flaschentreffer.
+     * Verarbeitet einen gültigen Flaschentreffer.
      *
      * @returns {void}
      */
@@ -304,7 +403,10 @@ class Endboss extends MovableObject {
         this.currentImage = 0;
 
         this.startTimeout(() => {
-            this.isHurt = false;
+            if (!this.isDead) {
+                this.isHurt = false;
+                this.currentImage = 0;
+            }
         }, 400);
     }
 
@@ -317,12 +419,13 @@ class Endboss extends MovableObject {
         this.isDead = true;
         this.isHurt = false;
         this.phase = 'dead';
+        this.speed = 0;
         this.currentImage = 0;
         this.deadFrameIndex = 0;
     }
 
     /**
-     * Spielt die Todesanimation einmal ab.
+     * Spielt die Todesanimation genau einmal.
      *
      * @returns {void}
      */
@@ -331,16 +434,27 @@ class Endboss extends MovableObject {
             return;
         }
 
-        const path =
-            this.IMAGES_DEAD[this.deadFrameIndex];
+        this.showCurrentDeadFrame();
+        this.advanceDeadAnimation();
+    }
 
-        const image = this.imageCache[path];
+    /**
+     * Zeigt das aktuelle Todesbild.
+     *
+     * @returns {void}
+     */
+    showCurrentDeadFrame() {
+        const imagePath =
+            this.IMAGES_DEAD[
+                this.deadFrameIndex
+            ];
+
+        const image =
+            this.imageCache[imagePath];
 
         if (image) {
             this.img = image;
         }
-
-        this.advanceDeadAnimation();
     }
 
     /**
@@ -352,7 +466,10 @@ class Endboss extends MovableObject {
         const lastFrame =
             this.IMAGES_DEAD.length - 1;
 
-        if (this.deadFrameIndex < lastFrame) {
+        if (
+            this.deadFrameIndex <
+            lastFrame
+        ) {
             this.deadFrameIndex++;
             return;
         }
@@ -361,7 +478,7 @@ class Endboss extends MovableObject {
     }
 
     /**
-     * Stoppt den Endboss vollständig.
+     * Stoppt Bewegung, Intervalle und Timeouts.
      *
      * @returns {void}
      */
