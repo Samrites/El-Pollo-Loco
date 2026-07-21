@@ -32,14 +32,22 @@ Object.assign(World.prototype, {
     /**
      * Aktualisiert die Kameraposition.
      *
+     * Pepe bleibt ungefähr 100 Pixel vom linken Rand entfernt.
+     * Am Levelende wird die Kamera gestoppt.
+     *
      * @returns {void}
      */
     updateCamera() {
+        if (!this.character) {
+            this.camera_x = 0;
+            return;
+        }
+
         const desiredCamera =
             -this.character.x + 100;
 
         const minimumCamera =
-            -(this.level_end_x - this.canvas.width);
+            this.getMinimumCameraPosition();
 
         this.camera_x = Math.max(
             minimumCamera,
@@ -48,7 +56,24 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Zeichnet Spielobjekte und Statusleisten.
+     * Berechnet die kleinste erlaubte Kameraposition.
+     *
+     * @returns {number}
+     */
+    getMinimumCameraPosition() {
+        const levelWidth =
+            Number.isFinite(this.level_end_x)
+                ? this.level_end_x
+                : this.canvas.width;
+
+        return -Math.max(
+            0,
+            levelWidth - this.canvas.width
+        );
+    },
+
+    /**
+     * Zeichnet Spielwelt und feste Statusleisten.
      *
      * @returns {void}
      */
@@ -59,6 +84,9 @@ Object.assign(World.prototype, {
 
     /**
      * Zeichnet alle Objekte innerhalb der Spielwelt.
+     *
+     * Die Kamera beeinflusst nur die Spielwelt,
+     * aber nicht die Statusleisten.
      *
      * @returns {void}
      */
@@ -94,18 +122,28 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     drawCollectableObjects() {
-        this.addObjectsToMap(this.coins);
-        this.addObjectsToMap(this.bottles);
+        this.addObjectsToMap(
+            this.coins
+        );
+
+        this.addObjectsToMap(
+            this.bottles
+        );
     },
 
     /**
-     * Zeichnet Gegner, Spielfigur und Wurfobjekte.
+     * Zeichnet Gegner, Pepe und Wurfflaschen.
      *
      * @returns {void}
      */
     drawGameCharacters() {
-        this.addObjectsToMap(this.enemies);
-        this.addToMap(this.character);
+        this.addObjectsToMap(
+            this.enemies
+        );
+
+        this.addToMap(
+            this.character
+        );
 
         this.addObjectsToMap(
             this.throwableObjects
@@ -118,14 +156,23 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     drawStatusBars() {
-        this.addToMap(this.healthBar);
-        this.addToMap(this.coinBar);
-        this.addToMap(this.bottleBar);
+        this.addToMap(
+            this.healthBar
+        );
+
+        this.addToMap(
+            this.coinBar
+        );
+
+        this.addToMap(
+            this.bottleBar
+        );
+
         this.drawBossBar();
     },
 
     /**
-     * Zeichnet die Bossleiste im Bossbereich.
+     * Zeichnet die Bossleiste nur im Bossbereich.
      *
      * @returns {void}
      */
@@ -136,23 +183,33 @@ Object.assign(World.prototype, {
             return;
         }
 
-        this.addToMap(this.bossBar);
+        this.addToMap(
+            this.bossBar
+        );
     },
 
     /**
      * Prüft, ob die Bossleiste sichtbar sein soll.
      *
-     * @param {Endboss} boss
+     * @param {Endboss|undefined} boss
      * @returns {boolean}
      */
     shouldShowBossBar(boss) {
-        if (!boss || boss.isDead || this.gameEnded) {
+        if (!boss) {
+            return false;
+        }
+
+        if (
+            boss.isDead ||
+            this.gameEnded
+        ) {
             return false;
         }
 
         return (
+            boss.isActivated ||
             this.character.x >=
-            this.getBossBarActivationPoint(boss)
+                this.getBossBarActivationPoint(boss)
         );
     },
 
@@ -163,7 +220,10 @@ Object.assign(World.prototype, {
      * @returns {number}
      */
     getBossBarActivationPoint(boss) {
-        if (typeof boss.leftBoundary === 'number') {
+        if (
+            typeof boss.leftBoundary ===
+            'number'
+        ) {
             return boss.leftBoundary - 300;
         }
 
@@ -233,7 +293,10 @@ Object.assign(World.prototype, {
     drawObject(object) {
         object.draw(this.ctx);
 
-        if (typeof object.drawFrame === 'function') {
+        if (
+            typeof object.drawFrame ===
+            'function'
+        ) {
             object.drawFrame(this.ctx);
         }
     },
@@ -254,14 +317,17 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Setzt die Spiegelung eines Objekts zurück.
+     * Setzt die Spiegelung zurück.
      *
      * @param {DrawableObject} object
      * @returns {void}
      */
     flipImageBack(object) {
         object.x =
-            (object.x + object.width) * -1;
+            (
+                object.x +
+                object.width
+            ) * -1;
 
         this.ctx.restore();
     }
