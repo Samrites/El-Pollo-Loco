@@ -12,6 +12,7 @@ Object.assign(World.prototype, {
         this.prepareGameEnd();
 
         this.endGameTimeout = setTimeout(() => {
+            this.endGameTimeout = null;
             this.completeGameEnd(true);
         }, 1400);
     },
@@ -29,6 +30,7 @@ Object.assign(World.prototype, {
         this.prepareGameEnd();
 
         this.endGameTimeout = setTimeout(() => {
+            this.endGameTimeout = null;
             this.completeGameEnd(false);
         }, 1000);
     },
@@ -36,28 +38,43 @@ Object.assign(World.prototype, {
     /**
      * Bereitet das Spielende vor.
      *
+     * Die Spiellogik wird sofort gestoppt.
+     * Das Zeichnen läuft kurz weiter, damit die
+     * Todes- oder Bossanimation sichtbar bleibt.
+     *
      * @returns {void}
      */
     prepareGameEnd() {
+        this.clearEndGameTimeout();
         this.gameEnded = true;
+        this.canThrow = false;
+
         this.stopGameInterval();
         this.resetKeyboardState();
     },
 
     /**
-     * Zeigt den Endscreen an.
+     * Beendet die Spielwelt und zeigt den Endscreen.
      *
-     * @param {boolean} won
+     * @param {boolean} won Gibt an, ob das Spiel gewonnen wurde.
      * @returns {void}
      */
     completeGameEnd(won) {
+        if (this.stopDrawing) {
+            return;
+        }
+
         this.stopDrawing = true;
+        this.stopAnimationFrame();
         this.stopAllGameObjects();
-        showEndScreen(won);
+
+        if (typeof showEndScreen === 'function') {
+            showEndScreen(won);
+        }
     },
 
     /**
-     * Setzt alle Tastenzustände zurück.
+     * Setzt alle Tastatur- und Touchzustände zurück.
      *
      * @returns {void}
      */
@@ -72,13 +89,17 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Stoppt die gesamte Spielwelt.
+     * Stoppt die bestehende Spielwelt vollständig.
+     *
+     * Diese Methode wird vor einem Neustart verwendet,
+     * damit keine alten Intervalle weiterlaufen.
      *
      * @returns {void}
      */
     stop() {
         this.gameEnded = true;
         this.stopDrawing = true;
+        this.canThrow = false;
 
         this.clearEndGameTimeout();
         this.stopGameInterval();
@@ -88,12 +109,12 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Löscht den Timeout für den Endscreen.
+     * Löscht einen noch laufenden Endscreen-Timeout.
      *
      * @returns {void}
      */
     clearEndGameTimeout() {
-        if (!this.endGameTimeout) {
+        if (this.endGameTimeout === null) {
             return;
         }
 
@@ -102,35 +123,7 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Stoppt die Spielschleife.
-     *
-     * @returns {void}
-     */
-    stopGameInterval() {
-        if (!this.gameInterval) {
-            return;
-        }
-
-        clearInterval(this.gameInterval);
-        this.gameInterval = null;
-    },
-
-    /**
-     * Stoppt die Zeichenanimation.
-     *
-     * @returns {void}
-     */
-    stopAnimationFrame() {
-        if (!this.animationFrameId) {
-            return;
-        }
-
-        cancelAnimationFrame(this.animationFrameId);
-        this.animationFrameId = null;
-    },
-
-    /**
-     * Stoppt alle aktiven Spielobjekte.
+     * Stoppt alle aktiven Objekte der Spielwelt.
      *
      * @returns {void}
      */
@@ -146,7 +139,7 @@ Object.assign(World.prototype, {
     /**
      * Stoppt alle Objekte eines Arrays.
      *
-     * @param {Array} objects
+     * @param {Object[]} objects Liste der Spielobjekte.
      * @returns {void}
      */
     stopObjects(objects) {
@@ -162,7 +155,7 @@ Object.assign(World.prototype, {
     /**
      * Stoppt ein einzelnes Objekt sicher.
      *
-     * @param {Object} object
+     * @param {Object} object Spielobjekt.
      * @returns {void}
      */
     stopObject(object) {

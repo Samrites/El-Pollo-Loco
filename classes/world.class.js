@@ -40,23 +40,50 @@ class World {
     /**
      * Erstellt eine neue Spielwelt.
      *
-     * @param {HTMLCanvasElement} canvas
-     * @param {Keyboard} keyboard
+     * @param {HTMLCanvasElement} canvas Zeichenfläche des Spiels.
+     * @param {Keyboard} keyboard Tastatursteuerung.
      */
     constructor(canvas, keyboard) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
         this.keyboard = keyboard;
 
-        this.createWorld();
-        this.createStatusBars();
-        this.connectObjectsToWorld();
+        this.initializeWorld();
         this.run();
         this.draw();
     }
 
     /**
-     * Erstellt Spielfigur und Levelobjekte.
+     * Erstellt und verbindet alle Bestandteile der Spielwelt.
+     *
+     * @returns {void}
+     */
+    initializeWorld() {
+        this.resetWorldValues();
+        this.createWorld();
+        this.createStatusBars();
+        this.connectObjectsToWorld();
+        this.updateInitialStatusBars();
+    }
+
+    /**
+     * Setzt veränderliche Spielwerte auf den Anfang zurück.
+     *
+     * @returns {void}
+     */
+    resetWorldValues() {
+        this.coinCount = 0;
+        this.bottleCount = 0;
+        this.lastCharacterHit = 0;
+        this.canThrow = true;
+        this.gameEnded = false;
+        this.stopDrawing = false;
+        this.camera_x = 0;
+        this.throwableObjects = [];
+    }
+
+    /**
+     * Erstellt Spielfigur und ein neues Level.
      *
      * @returns {void}
      */
@@ -64,16 +91,39 @@ class World {
         this.character = new Character();
         this.level = createLevel1();
 
-        this.enemies = this.level.enemies;
-        this.clouds = this.level.clouds;
-        this.coins = this.level.coins;
-        this.bottles = this.level.bottles;
+        this.enemies = this.level.enemies || [];
+        this.clouds = this.level.clouds || [];
+        this.coins = this.level.coins || [];
+        this.bottles = this.level.bottles || [];
         this.backgroundObjects =
-            this.level.backgroundObjects;
+            this.level.backgroundObjects || [];
 
-        this.level_end_x =
-            this.level.level_end_x;
+        this.setLevelEnd();
+        this.setMaximumCollectables();
+    }
 
+    /**
+     * Übernimmt das Levelende aus dem aktuellen Level.
+     *
+     * @returns {void}
+     */
+    setLevelEnd() {
+        if (
+            Number.isFinite(
+                this.level.level_end_x
+            )
+        ) {
+            this.level_end_x =
+                this.level.level_end_x;
+        }
+    }
+
+    /**
+     * Speichert die maximale Anzahl der Sammelobjekte.
+     *
+     * @returns {void}
+     */
+    setMaximumCollectables() {
         this.maxCoins = this.coins.length;
         this.maxBottles = this.bottles.length;
     }
@@ -114,20 +164,35 @@ class World {
     }
 
     /**
-     * Verbindet aktive Objekte mit der Spielwelt.
+     * Setzt die Statusleisten auf die tatsächlichen Startwerte.
+     *
+     * @returns {void}
+     */
+    updateInitialStatusBars() {
+        this.updateHealthBar();
+        this.updateCoinBar();
+        this.updateBottleBar();
+        this.updateBossBar();
+    }
+
+    /**
+     * Verbindet alle aktiven Objekte mit dieser Spielwelt.
      *
      * @returns {void}
      */
     connectObjectsToWorld() {
         this.character.world = this;
+
         this.connectObjects(this.enemies);
         this.connectObjects(this.clouds);
+        this.connectObjects(this.coins);
+        this.connectObjects(this.bottles);
     }
 
     /**
      * Verbindet alle Objekte eines Arrays mit der World.
      *
-     * @param {MovableObject[]} objects
+     * @param {DrawableObject[]} objects
      * @returns {void}
      */
     connectObjects(objects) {
@@ -136,25 +201,44 @@ class World {
         }
 
         objects.forEach((object) => {
-            object.world = this;
+            if (object) {
+                object.world = this;
+            }
         });
     }
 
     /**
      * Startet die zentrale Spiellogik.
      *
+     * Ein vorhandenes Intervall wird zuerst beendet,
+     * damit nach einem Neustart nichts doppelt läuft.
+     *
      * @returns {void}
      */
     run() {
+        this.stopGameInterval();
+
         this.gameInterval = setInterval(() => {
-            if (!this.gameEnded) {
+            if (this.canRunGameChecks()) {
                 this.runGameChecks();
             }
         }, 1000 / 60);
     }
 
     /**
-     * Führt alle regelmäßigen Prüfungen aus.
+     * Prüft, ob die Spiellogik weiterlaufen darf.
+     *
+     * @returns {boolean}
+     */
+    canRunGameChecks() {
+        return (
+            !this.gameEnded &&
+            !this.stopDrawing
+        );
+    }
+
+    /**
+     * Führt alle regelmäßigen Spielprüfungen aus.
      *
      * @returns {void}
      */
@@ -167,7 +251,7 @@ class World {
     }
 
     /**
-     * Prüft Münzen und Flaschen.
+     * Prüft Münzen und sammelbare Flaschen.
      *
      * @returns {void}
      */
@@ -177,7 +261,7 @@ class World {
     }
 
     /**
-     * Prüft Kollisionen geworfener Flaschen.
+     * Prüft Treffer geworfener Flaschen.
      *
      * @returns {void}
      */
@@ -187,7 +271,11 @@ class World {
     }
 
     /**
-     * Prüft Kollisionen mit Gegnern.
+     * Prüft Sprungtreffer und Gegnerschaden.
+     *
+     * Der Sprungtreffer wird zuerst geprüft,
+     * damit Pepe beim Springen auf ein Huhn
+     * nicht gleichzeitig Schaden bekommt.
      *
      * @returns {void}
      */
@@ -198,7 +286,7 @@ class World {
     }
 
     /**
-     * Entfernt abgeschlossene Objekte.
+     * Entfernt abgeschlossene Spielobjekte.
      *
      * @returns {void}
      */
@@ -208,7 +296,7 @@ class World {
     }
 
     /**
-     * Gibt den Endboss zurück.
+     * Gibt den Endboss des aktuellen Levels zurück.
      *
      * @returns {Endboss|undefined}
      */
@@ -229,5 +317,50 @@ class World {
             enemy instanceof Chicken ||
             enemy instanceof SmallChicken
         );
+    }
+
+    /**
+     * Beendet das zentrale Spielintervall.
+     *
+     * Diese Methode ist wichtig für Spielende
+     * und Neustart.
+     *
+     * @returns {void}
+     */
+    stopGameInterval() {
+        if (!this.gameInterval) {
+            return;
+        }
+
+        clearInterval(this.gameInterval);
+        this.gameInterval = null;
+    }
+
+    /**
+     * Stoppt das Zeichnen des nächsten Frames.
+     *
+     * @returns {void}
+     */
+    stopAnimationFrame() {
+        if (!this.animationFrameId) {
+            return;
+        }
+
+        cancelAnimationFrame(
+            this.animationFrameId
+        );
+
+        this.animationFrameId = null;
+    }
+
+    /**
+     * Stoppt die zentrale Spiellogik und das Zeichnen.
+     *
+     * @returns {void}
+     */
+    stopWorld() {
+        this.stopGameInterval();
+        this.stopAnimationFrame();
+        this.stopDrawing = true;
     }
 }

@@ -22,14 +22,14 @@ const bottleThrowSound = new Audio(
 
 backgroundSound.loop = true;
 
-backgroundSound.volume = 0.15;
-winSound.volume = 0.25;
-gameOverSound.volume = 0.25;
-bottleThrowSound.volume = 0.15;
+backgroundSound.volume = 0.08;
+winSound.volume = 0.16;
+gameOverSound.volume = 0.12;
+bottleThrowSound.volume = 0.1;
 
 
 /**
- * Initialisiert die Seite und die Steuerung.
+ * Initialisiert die Seite und alle Steuerungen.
  *
  * @returns {void}
  */
@@ -41,11 +41,12 @@ function init() {
     loadMuteSetting();
     updateMuteButtons();
     bindMobileControls();
+    resetKeyboard();
 }
 
 
 /**
- * Startet ein neues Spiel.
+ * Startet eine neue Spielwelt.
  *
  * @returns {void}
  */
@@ -77,9 +78,14 @@ function startGame() {
 /**
  * Bereitet den Spielscreen vor.
  *
+ * Zwei Frames geben dem Canvas Zeit,
+ * das erste Spielbild zu zeichnen.
+ *
  * @returns {void}
  */
 function prepareGameScreen() {
+    cancelPendingGameStart();
+
     gameStartFrame =
         requestAnimationFrame(() => {
             gameStartFrame =
@@ -96,11 +102,11 @@ function prepareGameScreen() {
  * @returns {void}
  */
 function revealGameScreen() {
+    gameStartFrame = null;
+
     if (!world) {
         return;
     }
-
-    gameStartFrame = null;
 
     document.body.classList.add(
         'game-started'
@@ -122,7 +128,7 @@ function restartGame() {
 
 
 /**
- * Beendet das Spiel und zeigt das Startmenü.
+ * Beendet das Spiel und öffnet das Startmenü.
  *
  * @returns {void}
  */
@@ -143,16 +149,15 @@ function goHome() {
 
 
 /**
- * Stoppt die aktuell laufende Spielwelt.
+ * Stoppt die aktuelle Spielwelt vollständig.
  *
  * @returns {void}
  */
 function stopCurrentGame() {
     cancelPendingGameStart();
-    stopBackgroundSound();
-    stopEndSounds();
-    stopSound(bottleThrowSound);
+    stopAllSounds();
     resetKeyboard();
+    resetMobileButtonStyles();
 
     if (!world) {
         return;
@@ -176,7 +181,10 @@ function cancelPendingGameStart() {
         return;
     }
 
-    cancelAnimationFrame(gameStartFrame);
+    cancelAnimationFrame(
+        gameStartFrame
+    );
+
     gameStartFrame = null;
 }
 
@@ -187,11 +195,17 @@ function cancelPendingGameStart() {
  * @returns {void}
  */
 function startBackgroundSound() {
-    if (backgroundSound.muted) {
+    if (
+        backgroundSound.muted ||
+        document.hidden
+    ) {
         return;
     }
 
-    playSound(backgroundSound);
+    playSound(
+        backgroundSound,
+        false
+    );
 }
 
 
@@ -217,6 +231,18 @@ function stopEndSounds() {
 
 
 /**
+ * Stoppt alle vorhandenen Sounds.
+ *
+ * @returns {void}
+ */
+function stopAllSounds() {
+    stopBackgroundSound();
+    stopEndSounds();
+    stopSound(bottleThrowSound);
+}
+
+
+/**
  * Stoppt einen Sound und setzt ihn zurück.
  *
  * @param {HTMLAudioElement} sound
@@ -233,32 +259,29 @@ function stopSound(sound) {
 
 
 /**
- * Spielt einen Sound von Anfang an ab.
+ * Spielt einen Sound ab.
+ *
+ * Fehler werden nicht abgefangen.
+ * Dadurch bleiben mögliche Fehler
+ * in der Konsole sichtbar.
  *
  * @param {HTMLAudioElement} sound
+ * @param {boolean} restart
  * @returns {void}
  */
-function playSound(sound) {
+function playSound(
+    sound,
+    restart = true
+) {
     if (!sound || sound.muted) {
         return;
     }
 
-    sound.currentTime = 0;
-
-    const playPromise = sound.play();
-
-    if (
-        playPromise &&
-        typeof playPromise.catch ===
-        'function'
-    ) {
-        playPromise.catch((error) => {
-            console.warn(
-                'Sound konnte nicht abgespielt werden:',
-                error
-            );
-        });
+    if (restart) {
+        sound.currentTime = 0;
     }
+
+    sound.play();
 }
 
 
@@ -330,7 +353,10 @@ function hideScreen(id) {
 function showEndScreen(won) {
     stopBackgroundSound();
     stopEndSounds();
+    stopSound(bottleThrowSound);
+
     resetKeyboard();
+    resetMobileButtonStyles();
 
     const endScreen =
         document.getElementById(
@@ -344,7 +370,7 @@ function showEndScreen(won) {
 
     if (!endScreen || !endTitle) {
         console.error(
-            'Der Endscreen wurde nicht gefunden.'
+            'Der Endscreen oder Endtitel wurde nicht gefunden.'
         );
         return;
     }
@@ -438,6 +464,7 @@ function openInstructions() {
     }
 
     resetKeyboard();
+    resetMobileButtonStyles();
 
     instructions.classList.remove(
         'd-none'
@@ -484,22 +511,11 @@ function toggleMute() {
 
     if (
         world &&
-        !world.gameEnded
+        !world.gameEnded &&
+        !document.hidden
     ) {
         startBackgroundSound();
     }
-}
-
-
-/**
- * Stoppt alle vorhandenen Sounds.
- *
- * @returns {void}
- */
-function stopAllSounds() {
-    stopBackgroundSound();
-    stopEndSounds();
-    stopSound(bottleThrowSound);
 }
 
 
@@ -524,8 +540,9 @@ function saveMuteSetting(muted) {
  */
 function loadMuteSetting() {
     const muted =
-        localStorage.getItem('muted') ===
-        'true';
+        localStorage.getItem(
+            'muted'
+        ) === 'true';
 
     setAllSoundsMuted(muted);
 }
@@ -575,6 +592,13 @@ function updateMenuMuteButton() {
         backgroundSound.muted
             ? 'Sound an'
             : 'Sound aus';
+
+    menuButton.setAttribute(
+        'aria-label',
+        backgroundSound.muted
+            ? 'Sound einschalten'
+            : 'Sound ausschalten'
+    );
 }
 
 
@@ -664,9 +688,7 @@ function openFullscreen(element) {
         return;
     }
 
-    handleFullscreenPromise(
-        requestFullscreen.call(element)
-    );
+    requestFullscreen.call(element);
 }
 
 
@@ -684,32 +706,7 @@ function closeFullscreen() {
         return;
     }
 
-    handleFullscreenPromise(
-        exitFullscreen.call(document)
-    );
-}
-
-
-/**
- * Behandelt mögliche Vollbildfehler.
- *
- * @param {Promise|undefined} promise
- * @returns {void}
- */
-function handleFullscreenPromise(promise) {
-    if (
-        !promise ||
-        typeof promise.catch !== 'function'
-    ) {
-        return;
-    }
-
-    promise.catch((error) => {
-        console.warn(
-            'Vollbildaktion konnte nicht ausgeführt werden:',
-            error
-        );
-    });
+    exitFullscreen.call(document);
 }
 
 
@@ -814,10 +811,11 @@ function setKeyboardState(
     const keyboardKey =
         keyMap[code];
 
-    if (keyboardKey) {
-        keyboard[keyboardKey] =
-            pressed;
+    if (!keyboardKey) {
+        return;
     }
+
+    keyboard[keyboardKey] = pressed;
 }
 
 
@@ -846,14 +844,37 @@ function preventGameContextMenu(event) {
 
 
 /**
- * Setzt beim Verlassen des Tabs alle Tasten zurück.
+ * Reagiert auf einen unsichtbaren oder sichtbaren Tab.
  *
  * @returns {void}
  */
 function handleVisibilityChange() {
+    resetKeyboard();
+    resetMobileButtonStyles();
+
     if (document.hidden) {
-        resetKeyboard();
+        stopBackgroundSound();
+        return;
     }
+
+    if (
+        world &&
+        !world.gameEnded &&
+        !backgroundSound.muted
+    ) {
+        startBackgroundSound();
+    }
+}
+
+
+/**
+ * Reagiert auf den Verlust des Browserfokus.
+ *
+ * @returns {void}
+ */
+function handleWindowBlur() {
+    resetKeyboard();
+    resetMobileButtonStyles();
 }
 
 
@@ -893,6 +914,11 @@ function bindMobileButton(
         return;
     }
 
+    button.addEventListener(
+        'contextmenu',
+        preventGameContextMenu
+    );
+
     bindMobileTouchEvents(
         button,
         key
@@ -921,6 +947,7 @@ function bindMobileTouchEvents(
         (event) => {
             setTouchButtonState(
                 event,
+                button,
                 key,
                 true
             );
@@ -933,6 +960,7 @@ function bindMobileTouchEvents(
         (event) => {
             setTouchButtonState(
                 event,
+                button,
                 key,
                 false
             );
@@ -942,23 +970,31 @@ function bindMobileTouchEvents(
 
     button.addEventListener(
         'touchcancel',
-        () => {
-            setMobileKey(key, false);
-        }
+        (event) => {
+            setTouchButtonState(
+                event,
+                button,
+                key,
+                false
+            );
+        },
+        { passive: false }
     );
 }
 
 
 /**
- * Setzt eine Touch-Taste.
+ * Setzt den Zustand einer Touch-Taste.
  *
  * @param {TouchEvent} event
+ * @param {HTMLElement} button
  * @param {string} key
  * @param {boolean} pressed
  * @returns {void}
  */
 function setTouchButtonState(
     event,
+    button,
     key,
     pressed
 ) {
@@ -967,6 +1003,11 @@ function setTouchButtonState(
     }
 
     setMobileKey(key, pressed);
+
+    setMobileButtonStyle(
+        button,
+        pressed
+    );
 }
 
 
@@ -983,18 +1024,76 @@ function bindMobileMouseEvents(
 ) {
     button.addEventListener(
         'mousedown',
-        () => setMobileKey(key, true)
+        () => {
+            setMobileKey(key, true);
+
+            setMobileButtonStyle(
+                button,
+                true
+            );
+        }
     );
 
     button.addEventListener(
         'mouseup',
-        () => setMobileKey(key, false)
+        () => {
+            setMobileKey(key, false);
+
+            setMobileButtonStyle(
+                button,
+                false
+            );
+        }
     );
 
     button.addEventListener(
         'mouseleave',
-        () => setMobileKey(key, false)
+        () => {
+            setMobileKey(key, false);
+
+            setMobileButtonStyle(
+                button,
+                false
+            );
+        }
     );
+}
+
+
+/**
+ * Ändert die Darstellung eines Steuerungsbuttons.
+ *
+ * @param {HTMLElement} button
+ * @param {boolean} pressed
+ * @returns {void}
+ */
+function setMobileButtonStyle(
+    button,
+    pressed
+) {
+    button.classList.toggle(
+        'is-pressed',
+        pressed
+    );
+}
+
+
+/**
+ * Entfernt den gedrückten Zustand aller mobilen Buttons.
+ *
+ * @returns {void}
+ */
+function resetMobileButtonStyles() {
+    const buttons =
+        document.querySelectorAll(
+            '.mobile-buttons button'
+        );
+
+    buttons.forEach((button) => {
+        button.classList.remove(
+            'is-pressed'
+        );
+    });
 }
 
 
@@ -1038,7 +1137,7 @@ window.addEventListener(
 
 window.addEventListener(
     'blur',
-    resetKeyboard
+    handleWindowBlur
 );
 
 window.addEventListener(
