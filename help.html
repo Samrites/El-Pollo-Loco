@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="de" translate="no">
-
 <head>
     <meta charset="UTF-8">
 
@@ -11,10 +10,16 @@
 
     <meta
         name="description"
-        content="Spielhilfe und Steuerung für El Pollo Loco."
+        content="Spielhilfe für El Pollo Loco."
     >
 
-    <title>Hilfe – El Pollo Loco</title>
+    <title>Hilfe | El Pollo Loco</title>
+
+    <link
+        rel="icon"
+        type="image/png"
+        href="img/2_character_pepe/1_idle/idle/I-1.png"
+    >
 
     <link
         rel="stylesheet"
@@ -22,113 +27,95 @@
     >
 
     <link
-        rel="icon"
-        type="image/png"
-        href="img/2_character_pepe/1_idle/idle/I-1.png"
+        rel="stylesheet"
+        href="styles/info-pages.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="styles/responsive.css"
     >
 </head>
 
-<body class="help-page">
+<body class="info-page">
 
-    <main class="help-container">
+    <main class="info-card">
+        <h1>Hilfe</h1>
 
-        <h1>
-            Hilfe
-        </h1>
+        <h2>Ziel des Spiels</h2>
 
-        <section>
-            <h2>
-                Steuerung
-            </h2>
+        <p>
+            Hilf Pepe dabei, das Ende des Levels zu erreichen und den Endboss zu besiegen.
+            Sammle unterwegs Münzen und Salsa-Flaschen.
+        </p>
 
-            <ul>
-                <li>
-                    <strong>Links laufen:</strong>
-                    linke Pfeiltaste
-                </li>
+        <h2>Steuerung mit der Tastatur</h2>
 
-                <li>
-                    <strong>Rechts laufen:</strong>
-                    rechte Pfeiltaste
-                </li>
+        <ul>
+            <li>
+                <strong>Pfeiltaste links:</strong>
+                Nach links laufen
+            </li>
 
-                <li>
-                    <strong>Springen:</strong>
-                    Leertaste oder Pfeiltaste nach oben
-                </li>
+            <li>
+                <strong>Pfeiltaste rechts:</strong>
+                Nach rechts laufen
+            </li>
 
-                <li>
-                    <strong>Flasche werfen:</strong>
-                    Taste D
-                </li>
-            </ul>
-        </section>
+            <li>
+                <strong>Pfeiltaste nach oben oder Leertaste:</strong>
+                Springen
+            </li>
 
-        <section>
-            <h2>
-                Ziel des Spiels
-            </h2>
+            <li>
+                <strong>D:</strong>
+                Salsa-Flasche werfen
+            </li>
+        </ul>
 
-            <p>
-                Sammle Münzen und Flaschen.
-                Besiege die normalen Hühner und triff den
-                Endboss mit den gesammelten Flaschen.
-            </p>
-        </section>
+        <h2>Steuerung auf dem Handy</h2>
 
-        <section>
-            <h2>
-                Tipps
-            </h2>
+        <p>
+            Verwende die eingeblendeten Steuerungstasten.
+            Drehe dein Gerät vor dem Spielen ins Querformat.
+        </p>
 
-            <ul>
-                <li>
-                    Springe von oben auf normale Gegner.
-                </li>
+        <h2>Gegner</h2>
 
-                <li>
-                    Spare genügend Flaschen für den Endboss.
-                </li>
+        <p>
+            Springe auf normale Hühner, um sie zu besiegen.
+            Du kannst Gegner auch mit Salsa-Flaschen treffen.
+        </p>
 
-                <li>
-                    Achte auf deine Lebensanzeige.
-                </li>
-            </ul>
-        </section>
+        <h2>Endboss</h2>
 
-        <section>
-            <h2>
-                Handy und Tablet
-            </h2>
+        <p>
+            Sammle vor dem Endboss genügend Flaschen.
+            Wirf die Flaschen auf den Endboss, bis seine Lebensanzeige leer ist.
+        </p>
 
-            <p>
-                Drehe das Gerät ins Querformat und benutze
-                die Touchbuttons am unteren Bildschirmrand.
-            </p>
-        </section>
+        <h2>Sound</h2>
 
-        <nav
-            class="help-navigation"
-            aria-label="Hilfenavigation"
-        >
-            <button
-                type="button"
-                class="help-button"
-                onclick="history.back()"
+        <p>
+            Mit dem Sound-Button kannst du alle Spielgeräusche ein- und ausschalten.
+        </p>
+
+        <div class="info-actions">
+            <a
+                class="info-back"
+                href="index.html"
             >
-                Zurück
-            </button>
+                Zurück zum Spiel
+            </a>
 
             <a
-                href="index.html"
-                class="help-button"
+                class="info-back"
+                href="impressum.html"
             >
-                Zum Startmenü
+                Impressum
             </a>
-        </nav>
-
+        </div>
     </main>
 
 </body>
-
 </html>

@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="de" translate="no">
-
 <head>
     <meta charset="UTF-8">
 
@@ -17,363 +16,193 @@
     <title>El Pollo Loco</title>
 
     <link
+        rel="icon"
+        type="image/png"
+        href="img/2_character_pepe/1_idle/idle/I-1.png"
+    >
+
+    <style>
+        html,
+        body,
+        #game-area,
+        canvas {
+            background-color: #000000;
+        }
+    </style>
+
+    <link
         rel="stylesheet"
         href="style.css"
     >
 
     <link
-        rel="icon"
-        type="image/png"
-        href="img/2_character_pepe/1_idle/idle/I-1.png"
+        rel="stylesheet"
+        href="styles/info-pages.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="styles/responsive.css"
     >
 </head>
 
-<body>
+<body onload="init()">
 
-    <h1 class="page-title">
-        El Pollo Loco
-    </h1>
-
-    <main
-        id="gameWrapper"
-        class="game-wrapper"
+    <div
+        id="rotate-device-overlay"
+        role="status"
+        aria-live="polite"
     >
+        <p>Bitte drehe dein Gerät.</p>
+        <p>Das Spiel funktioniert im Querformat.</p>
+    </div>
 
-        <!-- Startbildschirm -->
-        <section
-            id="startScreen"
-            class="screen start-screen"
-            aria-label="Startmenü"
+    <h1>El Pollo Loco</h1>
+
+    <main id="game-area">
+
+        <canvas
+            id="canvas"
+            width="720"
+            height="480"
         >
-            <div class="menu">
+            Dein Browser unterstützt Canvas nicht.
+        </canvas>
 
-                <button
-                    type="button"
-                    onclick="startGame()"
-                >
-                    Start
-                </button>
-
-                <button
-                    type="button"
-                    onclick="openInstructions()"
-                >
-                    Hilfe
-                </button>
-
-                <button
-                    type="button"
-                    id="muteButton"
-                    onclick="toggleMute()"
-                >
-                    Sound aus
-                </button>
-
-                <a
-                    href="impressum.html"
-                    class="menu-button"
-                >
-                    Impressum
-                </a>
-
-            </div>
-        </section>
-
-
-        <!-- Spielbildschirm -->
-        <section
-            id="gameScreen"
-            class="screen d-none"
-            aria-label="Spiel"
-        >
-            <canvas
-                id="canvas"
-                width="720"
-                height="480"
+        <div id="startScreen">
+            <button
+                id="start-button"
+                type="button"
             >
-                Dein Browser unterstützt Canvas nicht.
-            </canvas>
+                Start
+            </button>
+        </div>
 
-            <!-- Obere Spielbuttons -->
-            <div class="game-ui">
-
-                <div class="game-controls">
-
-                    <button
-                        type="button"
-                        id="gameMuteButton"
-                        class="control-button"
-                        onclick="toggleMute()"
-                        aria-label="Sound ausschalten"
-                        title="Sound ein- oder ausschalten"
-                    >
-                        🔊
-                    </button>
-
-                    <button
-                        type="button"
-                        class="control-button help-control-button"
-                        onclick="openInstructions()"
-                        aria-label="Hilfe öffnen"
-                        title="Hilfe öffnen"
-                    >
-                        Hilfe
-                    </button>
-
-                    <button
-                        type="button"
-                        class="control-button"
-                        onclick="toggleFullscreen()"
-                        aria-label="Vollbild ein- oder ausschalten"
-                        title="Vollbild ein- oder ausschalten"
-                    >
-                        ⛶
-                    </button>
-
-                </div>
-
-            </div>
-
-
-            <!-- Mobile Steuerung -->
-            <div
-                class="mobile-buttons"
-                aria-label="Mobile Spielsteuerung"
+        <div id="game-controls">
+            <button
+                id="music-toggle-button"
+                type="button"
+                aria-label="Sound ein- oder ausschalten"
             >
+                Sound: On
+            </button>
 
-                <!-- Linker Daumen: Laufen -->
-                <div class="mobile-buttons-left">
+            <button
+                id="fullscreen-button"
+                type="button"
+                aria-label="Vollbild ein- oder ausschalten"
+            >
+                Fullscreen
+            </button>
+        </div>
 
-                    <button
-                        type="button"
-                        id="btn-left"
-                        aria-label="Nach links laufen"
-                    >
-                        ◀
-                    </button>
-
-                    <button
-                        type="button"
-                        id="btn-right"
-                        aria-label="Nach rechts laufen"
-                    >
-                        ▶
-                    </button>
-
-                </div>
-
-
-                <!-- Rechter Daumen: Springen und Werfen -->
-                <div class="mobile-buttons-right">
-
-                    <button
-                        type="button"
-                        id="btn-jump"
-                        aria-label="Springen"
-                    >
-                        ▲
-                    </button>
-
-                    <button
-                        type="button"
-                        id="btn-throw"
-                        aria-label="Flasche werfen"
-                    >
-                        D
-                    </button>
-
-                </div>
-
-            </div>
-        </section>
-
-
-        <!-- Gewinn- oder Game-over-Bildschirm -->
-        <section
+        <div
             id="endScreen"
-            class="screen d-none"
-            aria-label="Spielende"
+            class="d-none"
         >
-            <div id="endTitle"></div>
-
-            <div class="end-buttons">
-
-                <button
-                    type="button"
-                    id="restartButton"
-                    onclick="restartGame()"
-                >
-                    Nochmal spielen
-                </button>
-
-                <button
-                    type="button"
-                    id="homeButton"
-                    onclick="goHome()"
-                >
-                    Zurück zum Menü
-                </button>
-
-            </div>
-        </section>
-
-
-        <!-- Hilfe-Popup -->
-        <section
-            id="instructions"
-            class="popup d-none"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="instructionsTitle"
-            onclick="closeInstructions()"
-        >
-            <div
-                class="popup-box"
-                onclick="event.stopPropagation()"
+            <button
+                id="play-again-button"
+                type="button"
             >
+                Play Again
+            </button>
+
+            <button
+                id="end-button"
+                type="button"
+            >
+                Back to Menu
+            </button>
+        </div>
+
+        <div
+            id="mobile-controls"
+            aria-label="Mobile game controls"
+        >
+            <div id="controls-left">
                 <button
+                    id="btn-left"
                     type="button"
-                    class="close-btn"
-                    onclick="closeInstructions()"
-                    aria-label="Hilfe schließen"
+                    aria-label="Move left"
                 >
-                    X
+                    ◀
                 </button>
 
-                <h2 id="instructionsTitle">
-                    Hilfe
-                </h2>
-
-                <h3>
-                    Steuerung
-                </h3>
-
-                <p>
-                    Pfeiltaste rechts:
-                    nach rechts laufen
-                </p>
-
-                <p>
-                    Pfeiltaste links:
-                    nach links laufen
-                </p>
-
-                <p>
-                    Leertaste oder Pfeiltaste nach oben:
-                    springen
-                </p>
-
-                <p>
-                    Taste D:
-                    Flasche werfen
-                </p>
-
-                <h3>
-                    Spielziel
-                </h3>
-
-                <p>
-                    Sammle Münzen und Flaschen
-                    und erreiche den Endboss.
-                </p>
-
-                <p>
-                    Besiege normale Hühner
-                    durch einen Sprung von oben.
-                </p>
-
-                <p>
-                    Triff den Endboss mit Flaschen,
-                    bis seine Energie auf null sinkt.
-                </p>
-
-                <h3>
-                    Tipps
-                </h3>
-
-                <p>
-                    Sammle genügend Flaschen
-                    für den Endboss.
-                </p>
-
-                <p>
-                    Achte auf deine Lebensanzeige
-                    oben links.
-                </p>
-
-                <p>
-                    Auf Handy und Tablet muss das
-                    Gerät im Querformat verwendet werden.
-                </p>
-
+                <button
+                    id="btn-right"
+                    type="button"
+                    aria-label="Move right"
+                >
+                    ▶
+                </button>
             </div>
-        </section>
 
+            <div id="controls-right">
+                <button
+                    id="btn-jump"
+                    type="button"
+                    aria-label="Jump"
+                >
+                    ▲
+                </button>
 
-        <!-- Hinweis bei Hochformat -->
-        <section
-            class="rotate-warning"
-            role="status"
-            aria-live="polite"
-        >
-            <h2>
-                Bitte Gerät drehen
-            </h2>
-
-            <p>
-                Das Spiel funktioniert im Querformat.
-            </p>
-        </section>
+                <button
+                    id="btn-throw"
+                    type="button"
+                    aria-label="Throw bottle"
+                >
+                    🍾
+                </button>
+            </div>
+        </div>
 
     </main>
 
+    <nav
+        id="page-links"
+        aria-label="Rechtliches und Hilfe"
+    >
+        <a href="help.html">Help</a>
+        <a href="impressum.html">Impressum</a>
+    </nav>
 
-    <!-- Basisklassen -->
     <script src="classes/drawable-object.class.js"></script>
+    <script src="classes/gaming-sounds.class.js"></script>
     <script src="classes/movable-object.class.js"></script>
+    <script src="classes/movable-object-collision.class.js"></script>
 
-
-    <!-- Hintergrund -->
     <script src="classes/background-object.class.js"></script>
     <script src="classes/cloud.class.js"></script>
 
-
-    <!-- Spielfigur und Gegner -->
     <script src="classes/character.class.js"></script>
+    <script src="classes/character-animation.class.js"></script>
     <script src="classes/chicken.class.js"></script>
     <script src="classes/small-chicken.class.js"></script>
     <script src="classes/endboss.class.js"></script>
 
-
-    <!-- Sammelobjekte -->
-    <script src="classes/coin.class.js"></script>
-    <script src="classes/bottle.class.js"></script>
-
-
-    <!-- Anzeigen und Wurfobjekte -->
+    <script src="classes/collectable-objects.class.js"></script>
     <script src="classes/status-bar.class.js"></script>
     <script src="classes/throwable-object.class.js"></script>
 
+    <script src="classes/start-screen.class.js"></script>
+    <script src="classes/end-screen.class.js"></script>
 
-    <!-- Tastatur -->
     <script src="classes/keyboard.class.js"></script>
-
-
-    <!-- Level -->
     <script src="classes/level.class.js"></script>
-    <script src="levels/level1.js"></script>
 
-
-    <!-- Spielwelt -->
     <script src="classes/world.class.js"></script>
+    <script src="classes/world-setup.class.js"></script>
+    <script src="classes/world-enemy-collisions.class.js"></script>
+    <script src="classes/world-collectable-collisions.class.js"></script>
+    <script src="classes/world-bottle-collisions.class.js"></script>
     <script src="classes/world-collisions.class.js"></script>
     <script src="classes/world-rendering.class.js"></script>
     <script src="classes/world-restart.class.js"></script>
 
-
-    <!-- Hauptdatei immer zuletzt -->
+    <script src="levels/level1.js"></script>
     <script src="script.js"></script>
+    <script src="js/mobile-controls.js"></script>
+    <script src="js/pause-handlers.js"></script>
 
 </body>
-
 </html>

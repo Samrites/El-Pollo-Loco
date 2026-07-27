@@ -1,20 +1,12 @@
 function bindMobileControls() {
-  const left =
-    document.getElementById("btn-left");
-
-  const right =
-    document.getElementById("btn-right");
-
-  const jump =
-    document.getElementById("btn-jump");
-
-  const throwBtn =
-    document.getElementById("btn-throw");
-
-  bindHold(left, "LEFT");
-  bindHold(right, "RIGHT");
-  bindHold(jump, "UP");
-  bindHold(throwBtn, "D");
+    const left = document.getElementById("btn-left");
+    const right = document.getElementById("btn-right");
+    const jump = document.getElementById("btn-jump");
+    const throwBtn = document.getElementById("btn-throw");
+    bindHold(left, "LEFT");
+    bindHold(right, "RIGHT");
+    bindHold(jump, "UP");
+    bindHold(throwBtn, "D");
 }
 
 /**
@@ -58,44 +50,9 @@ function preventDefaultEvent(event) {
  * @returns {void}
  */
 function bindTouchControls(btn, key) {
-  btn.addEventListener(
-    "touchstart",
-    (event) => {
-      setTouchKeyState(
-        event,
-        btn,
-        key,
-        true
-      );
-    },
-    { passive: false }
-  );
-
-  btn.addEventListener(
-    "touchend",
-    (event) => {
-      setTouchKeyState(
-        event,
-        btn,
-        key,
-        false
-      );
-    },
-    { passive: false }
-  );
-
-  btn.addEventListener(
-    "touchcancel",
-    (event) => {
-      setTouchKeyState(
-        event,
-        btn,
-        key,
-        false
-      );
-    },
-    { passive: false }
-  );
+    btn.addEventListener( "touchstart",(event) => {setTouchKeyState(event,btn,key,true);},{passive:false});
+    btn.addEventListener( "touchend",(event) => {setTouchKeyState(event,btn,key,false);},{passive:false});
+    btn.addEventListener( "touchcancel",(event) => {setTouchKeyState(event,btn,key,false);},{passive:false});
 }
 
 /**
@@ -133,29 +90,9 @@ function setTouchKeyState(
  * @returns {void}
  */
 function bindMouseControls(btn, key) {
-  btn.addEventListener("mousedown", () => {
-    setMouseKeyState(
-      btn,
-      key,
-      true
-    );
-  });
-
-  btn.addEventListener("mouseup", () => {
-    setMouseKeyState(
-      btn,
-      key,
-      false
-    );
-  });
-
-  btn.addEventListener("mouseleave", () => {
-    setMouseKeyState(
-      btn,
-      key,
-      false
-    );
-  });
+    btn.addEventListener("mousedown",() => {setMouseKeyState(btn,key,true);});
+    btn.addEventListener("mouseup",() => {setMouseKeyState(btn,key,false);});
+    btn.addEventListener("mouseleave",() => {setMouseKeyState(btn,key,false);});
 }
 
 /**
@@ -228,22 +165,8 @@ window.addEventListener(
  * @returns {void}
  */
 function preventGameKeyDefault(event) {
-  const gameKeys = [
-    "ArrowLeft",
-    "ArrowRight",
-    "ArrowUp",
-    "ArrowDown",
-    " ",
-    "d",
-    "D"
-  ];
-
-  if (
-    gameKeys.includes(event.key) &&
-    event.cancelable
-  ) {
-    event.preventDefault();
-  }
+    const gameKeys = [ "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "d", "D"];
+    if (gameKeys.includes(event.key) && event.cancelable) {event.preventDefault();}
 }
 
 /**
@@ -256,32 +179,13 @@ function preventGameKeyDefault(event) {
  * @returns {void}
  */
 function setKeyboardState(key, isPressed) {
-  if (world?.isPaused && isPressed) {
-    return;
-  }
-
-  const normalizedKey =
-    key.length === 1
-      ? key.toLowerCase()
-      : key;
-
-  const keyMap = {
-    ArrowLeft: "LEFT",
-    ArrowRight: "RIGHT",
-    ArrowUp: "UP",
-    ArrowDown: "DOWN",
-    " ": "SPACE",
-    d: "D"
-  };
-
-  const mappedKey =
-    keyMap[normalizedKey];
-
-  if (!mappedKey) {
-    return;
-  }
-
-  keyboard[mappedKey] = isPressed;
+    if (world?.isPaused && isPressed) {return;}
+    const normalizedKey = key.length === 1 ?key.toLowerCase():key;
+    const keyMap = {ArrowLeft: "LEFT",ArrowRight: "RIGHT",ArrowUp: "UP",ArrowDown: "DOWN", " ": "SPACE",d: "D"}
+    ;
+    const mappedKey = keyMap[normalizedKey];
+    if (!mappedKey) {return;}
+    keyboard[mappedKey] = isPressed;
 }
 
 /**

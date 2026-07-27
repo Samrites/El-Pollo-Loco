@@ -10,653 +10,231 @@
 
 html,
 body {
-    width: 100%;
+    margin: 0;
     min-height: 100%;
 }
 
 body {
-    margin: 0;
     min-height: 100vh;
-    min-height: 100dvh;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    overflow: hidden;
+    padding: 20px;
+    overflow-x: hidden;
     font-family: "Luckiest Guy", Arial, sans-serif;
-    color: white;
-    background: linear-gradient(
-        135deg,
-        #f8b233 0%,
-        #ee8b1f 45%,
-        #c95b16 100%
-    );
+    background:
+        linear-gradient(
+            180deg,
+            #e99a45 0%,
+            #c95b2d 100%
+        );
+    color: #2a1b0f;
 }
 
 button,
-a {
+input,
+select,
+textarea {
     font-family: inherit;
 }
 
 button {
-    -webkit-tap-highlight-color: transparent;
+    border: 3px solid #2a1b0f;
+    border-radius: 10px;
+    background: #f3c36b;
+    color: #2a1b0f;
+    cursor: pointer;
+    box-shadow:
+        0 4px 10px
+        rgba(0, 0, 0, 0.28);
 }
 
-.page-title {
-    margin: 0 0 16px;
-    color: #24160d;
-    font-size: 64px;
-    font-weight: 400;
-    line-height: 1;
-    letter-spacing: 2px;
+button:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+button:active,
+button.is-pressed {
+    transform: scale(0.95);
+    background: #ffffff;
+    color: #2a1b0f;
+}
+
+h1 {
+    margin: 0 0 18px;
+    font-size: 56px;
+    letter-spacing: 1px;
     text-align: center;
-    text-shadow: 2px 2px 0 rgba(255, 255, 255, 0.25);
-}
-
-.game-wrapper {
-    position: relative;
-    width: 720px;
-    height: 480px;
-    aspect-ratio: 3 / 2;
-}
-
-.screen {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: black;
-    box-shadow: 0 0 25px rgba(0, 0, 0, 0.7);
-}
-
-.start-screen {
-    background-image: url(
-        "img/9_intro_outro_screens/start/startscreen_1.png"
-    );
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: cover;
 }
 
 .d-none {
     display: none !important;
 }
 
-.menu {
-    position: absolute;
-    left: 50%;
-    bottom: 40px;
-    width: 94%;
-    transform: translateX(-50%);
-    text-align: center;
-}
-
-button,
-.menu-button {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    margin: 6px;
-    padding: 12px 22px;
-    border: 2px solid #5a3215;
-    border-radius: 10px;
-    background: #f6a623;
-    color: white;
-    font-size: 28px;
-    font-weight: 400;
-    letter-spacing: 1px;
-    text-decoration: none;
-    cursor: pointer;
-    touch-action: manipulation;
-    box-shadow: 0 3px 0 #7e4314;
-}
-
-button:hover,
-.menu-button:hover {
-    background: #df7f14;
-}
-
-button:active,
-button.is-pressed,
-.menu-button:active {
-    transform: scale(0.96);
-    background: #d97410;
-    box-shadow: 0 1px 0 #7e4314;
-}
-
-button:focus-visible,
-.menu-button:focus-visible,
-.back-link:focus-visible {
-    outline: 3px solid white;
-    outline-offset: 3px;
+#game-area {
+    position: relative;
+    width: 720px;
+    height: 480px;
+    max-width: 100%;
+    overflow: hidden;
+    background: #000000;
+    border-radius: 12px;
+    box-shadow:
+        0 8px 22px
+        rgba(0, 0, 0, 0.35);
 }
 
 canvas {
     display: block;
-    width: 100%;
-    height: 100%;
-    background: transparent;
-    touch-action: none;
-    -webkit-tap-highlight-color: transparent;
+    width: 720px;
+    height: 480px;
+    max-width: 100%;
+    background: #000000;
 }
 
-.game-ui {
+#startScreen,
+#endScreen {
     position: absolute;
-    top: 16px;
-    right: 18px;
+    inset: 0;
     z-index: 30;
-}
-
-.game-controls {
     display: flex;
-    justify-content: flex-end;
     align-items: center;
-    gap: 8px;
-}
-
-.control-button {
-    width: 44px;
-    height: 44px;
-    margin: 0;
-    padding: 0;
-    border-radius: 50%;
-    font-size: 22px;
-}
-
-.help-control-button {
-    width: auto;
-    padding: 0 15px;
-    border-radius: 24px;
-    font-size: 22px;
-}
-
-/* Mobile Steuerung */
-.mobile-buttons {
-    position: absolute;
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
-    z-index: 40;
-    display: none;
-    justify-content: space-between;
-    align-items: flex-end;
+    justify-content: center;
     pointer-events: none;
 }
 
-.mobile-buttons-left,
-.mobile-buttons-right {
+#startScreen button,
+#endScreen button {
+    pointer-events: auto;
+}
+
+#start-button {
+    min-width: 190px;
+    min-height: 58px;
+    padding: 12px 28px;
+    font-size: 22px;
+}
+
+#endScreen {
+    flex-direction: column;
+    gap: 18px;
+}
+
+#play-again-button,
+#end-button {
     display: flex;
     align-items: center;
+    justify-content: center;
+    width: 230px;
+    min-height: 54px;
+    padding: 10px 18px;
+    font-size: 18px;
+}
+
+#game-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 40;
+    display: flex;
+    gap: 8px;
+}
+
+#music-toggle-button,
+#fullscreen-button {
+    min-height: 38px;
+    padding: 7px 12px;
+    font-size: 14px;
+}
+
+#music-toggle-button.is-muted {
+    filter: grayscale(1);
+    opacity: 0.75;
+}
+
+#mobile-controls {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    z-index: 45;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 16px;
+    pointer-events: none;
+}
+
+#controls-left,
+#controls-right {
+    display: flex;
     gap: 10px;
     pointer-events: auto;
 }
 
-.mobile-buttons button {
+#mobile-controls button {
     width: 58px;
     height: 58px;
-    margin: 0;
     padding: 0;
-    border-radius: 50%;
-    font-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    pointer-events: auto;
 }
 
-.mobile-buttons button.is-pressed {
-    transform: scale(0.92);
-    background: white;
-    color: #5a3215;
+#btn-throw {
+    font-size: 27px;
 }
 
-.rotate-warning {
+#page-links {
+    display: flex;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+#page-links a {
+    padding: 8px 14px;
+    border: 2px solid #2a1b0f;
+    border-radius: 8px;
+    background: #f3c36b;
+    color: #2a1b0f;
+    text-decoration: none;
+    box-shadow:
+        0 3px 8px
+        rgba(0, 0, 0, 0.25);
+}
+
+#page-links a:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+}
+
+#rotate-device-overlay {
     display: none;
-}
-
-/* Hilfe-Popup */
-.popup {
     position: fixed;
     inset: 0;
-    z-index: 10000;
-    display: flex;
-    justify-content: center;
+    z-index: 9999;
+    padding: 24px;
     align-items: center;
-    padding: 20px;
-    overflow-y: auto;
-    background: rgba(0, 0, 0, 0.78);
-}
-
-.popup-box {
-    position: relative;
-    width: min(480px, calc(100% - 32px));
-    max-height: calc(100dvh - 40px);
-    padding: 32px;
-    overflow-y: auto;
-    border-radius: 14px;
-    background: white;
-    color: black;
-    font-family: Arial, sans-serif;
-    text-align: center;
-    box-shadow: 0 0 25px rgba(0, 0, 0, 0.45);
-}
-
-.popup-box h2 {
-    margin: 0 40px 20px;
-    color: #24160d;
-    font-family: "Luckiest Guy", Arial, sans-serif;
-    font-size: 42px;
-    font-weight: 400;
-}
-
-.popup-box h3 {
-    margin: 22px 0 8px;
-    color: #6b3811;
-}
-
-.popup-box p {
-    margin: 7px 0;
-    line-height: 1.45;
-}
-
-.close-btn {
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    margin: 0;
-    padding: 8px 12px;
-    background: #d9362b;
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-}
-
-.close-btn:hover {
-    background: #a91e17;
-}
-
-/* Endscreen */
-#endScreen {
-    position: absolute;
-    inset: 0;
-    display: flex;
     justify-content: center;
-    align-items: center;
-    padding: 0;
-    overflow: hidden;
-    background: #050505;
-}
-
-#endScreen.loss-screen {
-    background: #050505;
-}
-
-#endScreen.win-screen {
-    background: linear-gradient(
-        135deg,
-        #f8a51c 0%,
-        #d46816 55%,
-        #9f3512 100%
-    );
-}
-
-#endTitle {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-    pointer-events: none;
-}
-
-#endTitle img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
-}
-
-.end-buttons {
-    position: absolute;
-    top: 62%;
-    left: 50%;
-    z-index: 20;
-    display: flex;
     flex-direction: column;
-    gap: 12px;
-    transform: translate(-50%, -50%);
-    visibility: visible;
-    opacity: 1;
+    text-align: center;
+    background:
+        linear-gradient(
+            180deg,
+            #e99a45 0%,
+            #c95b2d 100%
+        );
 }
 
-.end-buttons button,
-#restartButton,
-#homeButton {
-    display: flex;
-    width: 230px;
-    min-height: 46px;
-    margin: 0;
-    padding: 10px 16px;
-    border: 2px solid #3d250f;
-    border-radius: 6px;
-    background: #f6d36a;
-    color: #2c1a0b;
-    box-shadow: 0 3px 0 #8b5a19;
+#rotate-device-overlay p {
+    margin: 8px 0;
     font-size: 24px;
-    text-align: center;
-    visibility: visible;
-    opacity: 1;
-    pointer-events: auto;
 }
 
-.end-buttons button:hover {
-    background: #ffe074;
-}
-
-.end-buttons button:active {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 #8b5a19;
-}
-
-#endScreen.win-screen .end-buttons {
-    top: 70%;
-}
-
-/* Impressum und Hilfe-Seiten */
-.impressum-page,
-.help-page {
-    min-height: 100vh;
-    min-height: 100dvh;
-    display: block;
-    padding: 40px 16px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    color: #2f1c0e;
-}
-
-.impressum-container,
-.help-container {
-    width: min(760px, 100%);
-    margin: 0 auto;
-    padding: 32px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.96);
-    color: black;
-    font-family: Arial, sans-serif;
-    box-shadow: 0 0 24px rgba(0, 0, 0, 0.3);
-}
-
-.impressum-container {
-    max-width: 700px;
-    text-align: center;
-}
-
-.impressum-container h1,
-.help-container h1 {
-    margin-top: 0;
-    color: #24160d;
-    font-family: "Luckiest Guy", Arial, sans-serif;
-    font-size: 52px;
-    font-weight: 400;
-}
-
-.impressum-container h2,
-.help-container h2 {
-    color: #6b3811;
-}
-
-.impressum-container p,
-.help-container p,
-.help-container li {
-    line-height: 1.55;
-}
-
-.impressum-container a,
-.impressum-container button,
-.help-container a,
-.help-container button,
-.help-button,
-.back-link {
-    display: inline-flex;
-    margin: 6px;
-    padding: 10px 18px;
-    border: 2px solid #5a3215;
-    border-radius: 6px;
-    background: #f6d36a;
-    color: #3d250f;
-    font-family: Arial, sans-serif;
-    font-size: 16px;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.impressum-container a:hover,
-.impressum-container button:hover,
-.help-container a:hover,
-.help-container button:hover,
-.help-button:hover,
-.back-link:hover {
-    background: #ffe074;
-}
-
-/* Vollbild */
-.game-wrapper:fullscreen,
-.game-wrapper:-webkit-full-screen {
-    width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: black;
-}
-
-.game-wrapper:fullscreen .screen,
-.game-wrapper:-webkit-full-screen .screen {
-    position: absolute;
-    width: min(100vw, calc(100dvh * 1.5));
-    height: min(100dvh, calc(100vw / 1.5));
-    box-shadow: none;
-}
-
-body.game-started {
-    overscroll-behavior: none;
-}
-
-/* Handy und Tablet im Querformat */
-@media
-    (max-width: 1366px)
-    and (orientation: landscape)
-    and (hover: none)
-    and (pointer: coarse) {
-
-    body:not(.impressum-page):not(.help-page) {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        justify-content: center;
-        background: black;
-    }
-
-    .page-title {
-        display: none;
-    }
-
-    .game-wrapper {
-        width: min(100vw, calc(100dvh * 1.5));
-        height: min(100dvh, calc(100vw / 1.5));
-    }
-
-    .screen {
-        box-shadow: none;
-    }
-
-    .mobile-buttons {
-        right: max(10px, env(safe-area-inset-right));
-        bottom: max(10px, env(safe-area-inset-bottom));
-        left: max(10px, env(safe-area-inset-left));
-        display: flex;
-    }
-
-    .mobile-buttons-left,
-    .mobile-buttons-right {
-        gap: clamp(8px, 1.8vw, 14px);
-    }
-
-    .mobile-buttons button {
-        width: clamp(44px, 7vw, 62px);
-        height: clamp(44px, 7vw, 62px);
-        font-size: clamp(21px, 3.4vw, 30px);
-    }
-
-    .menu {
-        bottom: clamp(8px, 4vh, 28px);
-        width: 98%;
-    }
-
-    .menu button,
-    .menu-button {
-        margin: 3px;
-        padding: 8px 12px;
-        font-size: clamp(18px, 3vw, 24px);
-    }
-
-    .game-ui {
-        top: 7px;
-        right: 9px;
-    }
-
-    .control-button {
-        width: 36px;
-        height: 36px;
-        font-size: 18px;
-    }
-
-    .help-control-button {
-        width: auto;
-        padding: 0 12px;
-        font-size: 18px;
-    }
-
-    .end-buttons {
-        top: 61%;
-        gap: 7px;
-    }
-
-    .end-buttons button,
-    #restartButton,
-    #homeButton {
-        width: 190px;
-        min-height: 36px;
-        padding: 7px 13px;
-        font-size: 20px;
-    }
-
-    #endScreen.win-screen .end-buttons {
-        top: 69%;
-    }
-}
-
-/* Hochformat-Hinweis für Handy und Tablet */
-@media
-    (max-width: 1366px)
-    and (orientation: portrait)
-    and (pointer: coarse) {
-
-    body:not(.impressum-page):not(.help-page) {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        background: black;
-    }
-
-    .page-title {
-        display: none;
-    }
-
-    body.game-started .rotate-warning {
-        position: fixed;
-        inset: 0;
-        z-index: 20000;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        padding: 24px;
-        background: black;
-        color: white;
-        text-align: center;
-    }
-
-    body.game-started .rotate-warning h2 {
-        margin: 0 0 18px;
-        font-size: clamp(34px, 9vw, 58px);
-    }
-
-    body.game-started .rotate-warning p {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        font-size: clamp(18px, 5vw, 30px);
-    }
-
-    body.game-started #gameScreen,
-    body.game-started #endScreen {
-        visibility: hidden;
-    }
-
-    .game-wrapper,
-    #startScreen {
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-    }
-
-    .menu {
-        bottom: 36px;
-        width: 96%;
-    }
-
-    .menu button,
-    .menu-button {
-        margin: 3px;
-        padding: 9px 12px;
-        font-size: 20px;
-    }
-}
-
-@media (max-height: 420px) and (orientation: landscape) {
-    .control-button {
-        width: 32px;
-        height: 32px;
-        font-size: 16px;
-    }
-
-    .help-control-button {
-        width: auto;
-        padding: 0 9px;
-        font-size: 15px;
-    }
-
-    .mobile-buttons button {
-        width: 42px;
-        height: 42px;
-        font-size: 22px;
-    }
-
-    .end-buttons {
-        gap: 5px;
-    }
-
-    .end-buttons button,
-    #restartButton,
-    #homeButton {
-        width: 170px;
-        min-height: 32px;
-        padding: 5px 10px;
-        font-size: 18px;
-    }
-}
