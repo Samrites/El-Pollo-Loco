@@ -20,8 +20,8 @@ class CollectableObjects extends MovableObject {
         this.loadImages(this.IMAGES_COINS);
         this.x = x;
         this.y = y;
-        this.width = 110;
-        this.height = 110;
+        this.width = 90;
+        this.height = 90;
         this.isCoin = true;
         this.animate();
     }

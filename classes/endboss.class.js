@@ -9,13 +9,12 @@ class Endboss extends MovableObject {
 
     phase = "alert";
     hurtActive = false;
-    activated = false;
     deadAnimationFinished = false;
 
     moveDirection = -1;
-    leftBoundary = 3000;
+    leftBoundary = 5200;
     rightBoundary = 5700;
-    speed = 2.4;
+    speed = 1.8;
 
     offset = {
         top: 70,
@@ -142,25 +141,24 @@ class Endboss extends MovableObject {
      * @returns {void}
      */
     updateMovement() {
-        const distance = this.getCharacterDistance();
-        if (this.isInsideAttackRange(distance)) {
+        const characterCenter =
+            this.world.character.x +
+            this.world.character.width / 2;
+
+        const bossCenter =
+            this.x + this.width / 2;
+
+        const distance =
+            characterCenter - bossCenter;
+
+        if (Math.abs(distance) < 170) {
             this.phase = "attack";
             return;
         }
+
         this.phase = "walk";
         this.moveTowardsCharacter(distance);
         this.keepInsideBoundaries();
-    }
-
-    getCharacterDistance() {
-        const character = this.world.character;
-        const characterCenter = character.x + character.width / 2;
-        const bossCenter = this.x + this.width / 2;
-        return characterCenter - bossCenter;
-    }
-
-    isInsideAttackRange(distance) {
-        return Math.abs(distance) < 170;
     }
 
     /**
@@ -213,10 +211,27 @@ class Endboss extends MovableObject {
      * @returns {void}
      */
     playCurrentAnimation() {
-        if (this.isDead()) {this.playDeadAnimationOnce();return;}
-        if (this.hurtActive) {this.playAnimation(this.IMAGES_HURT);return;}
-        if (!this.isTriggered()) {this.phase = "alert";this.playAnimation(this.IMAGES_ALERT);return;}
-        if (this.phase === "attack") {this.playAnimation(this.IMAGES_ATTACK);return;}
+        if (this.isDead()) {
+            this.playDeadAnimationOnce();
+            return;
+        }
+
+        if (this.hurtActive) {
+            this.playAnimation(this.IMAGES_HURT);
+            return;
+        }
+
+        if (!this.isTriggered()) {
+            this.phase = "alert";
+            this.playAnimation(this.IMAGES_ALERT);
+            return;
+        }
+
+        if (this.phase === "attack") {
+            this.playAnimation(this.IMAGES_ATTACK);
+            return;
+        }
+
         this.playAnimation(this.IMAGES_WALKING);
     }
 
@@ -226,12 +241,23 @@ class Endboss extends MovableObject {
      * @returns {void}
      */
     takeHit() {
-        if (this.isDead() || this.hurtActive) {return;}
-        this.energy = Math.max(0,this.energy - 15);
+        if (this.isDead() || this.hurtActive) {
+            return;
+        }
+
+        this.energy = Math.max(
+            0,
+            this.energy - 15
+        );
+
         this.hurtActive = true;
         this.currentImage = 0;
+
         this.updateBossStatusBar();
-        this.startTimeout(() => {this.hurtActive = false;},400);
+
+        this.startTimeout(() => {
+            this.hurtActive = false;
+        }, 400);
     }
 
     /**
@@ -260,10 +286,28 @@ class Endboss extends MovableObject {
      * @returns {void}
      */
     playDeadAnimationOnce() {
-        if (this.deadAnimationFinished) {return;}
-        const lastIndex = this.IMAGES_DEAD.length - 1;
-        if (this.currentImage > lastIndex) {this.img = this.imageCache[this.IMAGES_DEAD[lastIndex]];this.deadAnimationFinished = true;return;}
-        this.img = this.imageCache[this.IMAGES_DEAD[this.currentImage]];
+        if (this.deadAnimationFinished) {
+            return;
+        }
+
+        const lastIndex =
+            this.IMAGES_DEAD.length - 1;
+
+        if (this.currentImage > lastIndex) {
+            this.img =
+                this.imageCache[
+                    this.IMAGES_DEAD[lastIndex]
+                ];
+
+            this.deadAnimationFinished = true;
+            return;
+        }
+
+        this.img =
+            this.imageCache[
+                this.IMAGES_DEAD[this.currentImage]
+            ];
+
         this.currentImage++;
     }
 
@@ -273,23 +317,16 @@ class Endboss extends MovableObject {
      * @returns {boolean}
      */
     isTriggered() {
-        if (!this.world?.character) {
+        if (
+            !this.world ||
+            !this.world.character
+        ) {
             return false;
         }
 
-        if (this.characterReachedTrigger()) {
-            this.activated = true;
-        }
-
-        return this.activated;
-    }
-
-    /**
-     * Checks whether Pepe reached the boss area.
-     *
-     * @returns {boolean}
-     */
-    characterReachedTrigger() {
-        return this.world.character.x > this.x - 700;
+        return (
+            this.world.character.x >
+            this.x - 700
+        );
     }
 }

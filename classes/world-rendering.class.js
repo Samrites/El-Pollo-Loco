@@ -5,9 +5,22 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     draw() {
-        if (this.stopDrawing) {return;}
-        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
-        if (this.drawStartOrEndScreen()) {this.loopDraw();return;}
+        if (this.stopDrawing) {
+            return;
+        }
+
+        this.ctx.clearRect(
+            0,
+            0,
+            this.canvas.width,
+            this.canvas.height
+        );
+
+        if (this.drawStartOrEndScreen()) {
+            this.loopDraw();
+            return;
+        }
+
         this.drawGameScene();
         this.loopDraw();
     },
@@ -78,9 +91,20 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     updateCameraPosition() {
-        const desiredCameraPosition = -this.character.x + 100;
-        const maximumCameraMovement = Math.min(0,this.canvas.width - this.level.level_end_x);
-        this.camera_x = Math.max(maximumCameraMovement,Math.min(0,desiredCameraPosition));
+        const desiredCameraPosition =
+            -this.character.x + 100;
+
+        const maximumCameraMovement =
+            Math.min(
+                0,
+                this.canvas.width -
+                this.level.level_end_x
+            );
+
+        this.camera_x = Math.max(
+            maximumCameraMovement,
+            Math.min(0, desiredCameraPosition)
+        );
     },
 
     /**
@@ -92,9 +116,18 @@ Object.assign(World.prototype, {
         this.drawAirBackground();
         this.addObjectsToMap(this.level.clouds);
         this.drawForegroundBackgrounds();
-        this.addObjectsToMap(this.collectableObjects);
-        this.addObjectsToMap(this.level.enemies);
-        this.addObjectsToMap(this.throwableObjects);
+
+        this.addObjectsToMap(
+            this.collectableObjects
+        );
+
+        this.addObjectsToMap(
+            this.level.enemies
+        );
+
+        this.addObjectsToMap(
+            this.throwableObjects
+        );
     },
 
     /**
@@ -214,11 +247,20 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     addToMap(object) {
-        if (!object) {return;}
-        if (object.otherDirection) {this.flipImage(object);}
+        if (!object) {
+            return;
+        }
+
+        if (object.otherDirection) {
+            this.flipImage(object);
+        }
+
         object.draw(this.ctx);
         object.drawFrame(this.ctx);
-        if (object.otherDirection) {this.flipImageBack(object);}
+
+        if (object.otherDirection) {
+            this.flipImageBack(object);
+        }
     },
 
     /**

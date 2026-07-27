@@ -3,8 +3,8 @@ class GamingSounds {
     gameplayBackgroundVolume = 0.06;
     jumpVolume = 0.12;
     coinCollectVolume = 0.12;
+
     jumpSound = new Audio("audio/jump-sound.mp3");
-    snoreSound = new Audio("audio/snore-sound.wav");
     characterHurtSound = new Audio("audio/hurt-sound.mp3");
     characterDeathSound = new Audio("audio/game-over-sound.mp3");
     enemyHitSound = new Audio("audio/enemy-hit-sound.mp3");
@@ -16,7 +16,9 @@ class GamingSounds {
     startScreenMusic = new Audio("audio/background-music.mp3");
     endScreenLoseSound = new Audio("audio/game-over-sound.mp3");
     endScreenWinSound = new Audio("audio/win-sound.mp3");
+
     muted = false;
+
     /**
      * Creates the sound manager and restores the saved mute state.
      *
@@ -27,40 +29,23 @@ class GamingSounds {
         this.applyCustomVolumes();
         this.applyMuteState();
     }
+
     /**
      * Applies individual volume settings to all sounds.
      *
      * @returns {void}
      */
     applyCustomVolumes() {
-        this.applyAmbientVolumes();
-        this.applyCharacterVolumes();
-        this.applyEnemyVolumes();
-        this.applyCollectableVolumes();
-        this.applyEndScreenVolumes();
-    }
-    applyAmbientVolumes() {
         this.startScreenMusic.volume = this.startScreenVolume;
         this.jumpSound.volume = this.jumpVolume;
-        this.snoreSound.volume = 0.08;
-        this.snoreSound.loop = true;
-    }
-    applyCharacterVolumes() {
+        this.coinCollectSound.volume = this.coinCollectVolume;
         this.characterHurtSound.volume = 0.12;
         this.characterDeathSound.volume = 0.1;
-    }
-    applyEnemyVolumes() {
         this.enemyHitSound.volume = 0.1;
         this.endbossHitSound.volume = 0.1;
         this.endbossDeathSound.volume = 0.1;
-    }
-    applyCollectableVolumes() {
-        this.coinCollectSound.volume = this.coinCollectVolume;
         this.bottleCollectSound.volume = 0.1;
-        this.bottleSplashSound.volume = 0.18;
-    }
-
-    applyEndScreenVolumes() {
+        this.bottleSplashSound.volume = 0.1;
         this.endScreenLoseSound.volume = 0.1;
         this.endScreenWinSound.volume = 0.12;
     }
@@ -72,31 +57,19 @@ class GamingSounds {
      */
     getAllSounds() {
         return [
-            ...this.getCharacterSounds(),
-            ...this.getEnemySounds(),
-            ...this.getCollectableSounds(),
-            ...this.getMusicAndEndSounds()
+            this.jumpSound,
+            this.characterHurtSound,
+            this.characterDeathSound,
+            this.enemyHitSound,
+            this.endbossHitSound,
+            this.endbossDeathSound,
+            this.coinCollectSound,
+            this.bottleCollectSound,
+            this.bottleSplashSound,
+            this.startScreenMusic,
+            this.endScreenLoseSound,
+            this.endScreenWinSound
         ];
-    }
-
-    getCharacterSounds() {
-        return [this.jumpSound, this.snoreSound,
-            this.characterHurtSound, this.characterDeathSound];
-    }
-
-    getEnemySounds() {
-        return [this.enemyHitSound, this.endbossHitSound,
-            this.endbossDeathSound];
-    }
-
-    getCollectableSounds() {
-        return [this.coinCollectSound, this.bottleCollectSound,
-            this.bottleSplashSound];
-    }
-
-    getMusicAndEndSounds() {
-        return [this.startScreenMusic, this.endScreenLoseSound,
-            this.endScreenWinSound];
     }
 
     /**
@@ -163,31 +136,26 @@ class GamingSounds {
      * @returns {void}
      */
     playSound(sound, restart = true) {
-        if (!sound || this.muted) {return;}
-        if (restart) {sound.currentTime = 0;}
+        if (!sound || this.muted) {
+            return;
+        }
+
+        if (restart) {
+            sound.currentTime = 0;
+        }
+
         const playPromise = sound.play();
-        if (playPromise && typeof playPromise.catch === "function") {playPromise.catch(() => {});}
+
+        if (
+            playPromise &&
+            typeof playPromise.catch === "function"
+        ) {
+            playPromise.catch(() => {
+                // Audio playback is blocked until user interaction.
+            });
+        }
     }
 
-
-    /**
-     * Starts the sleeping sound.
-     *
-     * @returns {void}
-     */
-    playSnore() {
-        this.playSound(this.snoreSound, false);
-    }
-
-    /**
-     * Stops the sleeping sound.
-     *
-     * @returns {void}
-     */
-    stopSnore() {
-        this.snoreSound.pause();
-        this.snoreSound.currentTime = 0;
-    }
     /**
      * Plays the jump sound.
      *

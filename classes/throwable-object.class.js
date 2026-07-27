@@ -25,10 +25,21 @@ class ThrowableObject extends MovableObject {
      */
     constructor(x, y, groundY, direction) {
         super();
-        this.loadImage( "img/6_salsa_bottle/1_salsa_bottle_on_ground.png");
+
+        this.loadImage(
+            "img/6_salsa_bottle/1_salsa_bottle_on_ground.png"
+        );
+
         this.loadImages(this.IMAGE_BOTTLE_THROW);
         this.loadImages(this.IMAGE_BOTTLE_SPLASH);
-        this.initializeThrowProperties(x,y,groundY,direction);
+
+        this.initializeThrowProperties(
+            x,
+            y,
+            groundY,
+            direction
+        );
+
         this.throw();
     }
 
@@ -49,8 +60,13 @@ class ThrowableObject extends MovableObject {
         this.groundY = groundY;
         this.direction = direction;
         this.hasSplashed = false;
-        this.offset = {top:10,right:10,bottom:10,left:10}
-        ;
+
+        this.offset = {
+            top: 10,
+            right: 10,
+            bottom: 10,
+            left: 10
+        };
     }
 
     /**
@@ -59,8 +75,8 @@ class ThrowableObject extends MovableObject {
      * @returns {void}
      */
     throw() {
-        this.speedY = -12;
-        this.acceleration = 1;
+        this.speedY = -8;
+        this.acceleration = 0.5;
 
         this.applyGravity();
         this.startThrowAnimation();
@@ -99,7 +115,21 @@ class ThrowableObject extends MovableObject {
      * @returns {void}
      */
     startThrowMovement() {
-        this.throwInterval = this.trackInterval(() => {if (this.world && this.world.isPaused) {return;} if (this.hasSplashed) {return;} this.x += 8 * this.direction;if (!this.isAboveGround()) {this.onImpact();}},1000 / 60);
+        this.throwInterval = this.trackInterval(() => {
+            if (this.world && this.world.isPaused) {
+                return;
+            }
+
+            if (this.hasSplashed) {
+                return;
+            }
+
+            this.x += 10 * this.direction;
+
+            if (!this.isAboveGround()) {
+                this.onImpact();
+            }
+        }, 1000 / 60);
     }
 
     /**
@@ -107,12 +137,17 @@ class ThrowableObject extends MovableObject {
      *
      * @returns {void}
      */
-    onImpact(useGroundPosition = true) {
-        if (this.hasSplashed) {return;}
-        if (useGroundPosition) {this.y = this.groundY;}
+    onImpact() {
+        if (this.hasSplashed) {
+            return;
+        }
+
+        this.y = this.groundY;
         this.speedY = 0;
+
         clearInterval(this.animationInterval);
         clearInterval(this.throwInterval);
+
         this.splash();
     }
 
@@ -124,8 +159,29 @@ class ThrowableObject extends MovableObject {
     splash() {
         this.hasSplashed = true;
         gameSounds.playBottleSplash();
+
         let imageIndex = 0;
-        const splashInterval = this.trackInterval(() => {if (this.world && this.world.isPaused) {return;} const imagePath = this.IMAGE_BOTTLE_SPLASH[imageIndex];this.img = this.imageCache[imagePath];imageIndex++;if (imageIndex >= this.IMAGE_BOTTLE_SPLASH.length) {clearInterval(splashInterval);this.width = 0;this.height = 0;}},100);
+
+        const splashInterval = this.trackInterval(() => {
+            if (this.world && this.world.isPaused) {
+                return;
+            }
+
+            const imagePath =
+                this.IMAGE_BOTTLE_SPLASH[imageIndex];
+
+            this.img = this.imageCache[imagePath];
+            imageIndex++;
+
+            if (
+                imageIndex >=
+                this.IMAGE_BOTTLE_SPLASH.length
+            ) {
+                clearInterval(splashInterval);
+                this.width = 0;
+                this.height = 0;
+            }
+        }, 100);
     }
 
     /**

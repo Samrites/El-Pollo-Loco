@@ -44,14 +44,17 @@ class StatusBar extends DrawableObject {
      */
     constructor() {
         super();
+
         this.loadImages(this.IMAGES_HEALTH);
         this.loadImages(this.IMAGES_COINS);
         this.loadImages(this.IMAGES_BOTTLES);
         this.loadImages(this.IMAGES_ENDBOSS);
+
         this.x = 50;
         this.y = 5;
         this.width = 200;
         this.height = 50;
+
         this.setPercentage(100);
     }
 
