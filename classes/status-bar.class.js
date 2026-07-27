@@ -1,188 +1,127 @@
 class StatusBar extends DrawableObject {
-    percentage = 100;
-    type = 'health';
-
     IMAGES_HEALTH = [
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/0.png',
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/20.png',
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/40.png',
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/60.png',
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/80.png',
-        'img/7_statusbars/1_statusbar/2_statusbar_health/green/100.png'
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/0.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/20.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/40.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/60.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/80.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/2_statusbar_health/green/100.png"
     ];
 
-    IMAGES_COIN = [
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/0.png',
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/20.png',
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/40.png',
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/60.png',
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/80.png',
-        'img/7_statusbars/1_statusbar/1_statusbar_coin/orange/100.png'
+    IMAGES_COINS = [
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/0.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/20.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/40.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/60.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/80.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/1_statusbar_coin/orange/100.png"
     ];
 
-    IMAGES_BOTTLE = [
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/0.png',
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/20.png',
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/40.png',
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/60.png',
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/80.png',
-        'img/7_statusbars/1_statusbar/3_statusbar_bottle/orange/100.png'
+    IMAGES_BOTTLES = [
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/0.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/20.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/40.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/60.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/80.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/1_statusbar/3_statusbar_bottle/blue/100.png"
     ];
 
-    IMAGES_BOSS = [
-        'img/7_statusbars/2_statusbar_endboss/blue/blue0.png',
-        'img/7_statusbars/2_statusbar_endboss/blue/blue20.png',
-        'img/7_statusbars/2_statusbar_endboss/blue/blue40.png',
-        'img/7_statusbars/2_statusbar_endboss/blue/blue60.png',
-        'img/7_statusbars/2_statusbar_endboss/blue/blue80.png',
-        'img/7_statusbars/2_statusbar_endboss/blue/blue100.png'
+    IMAGES_ENDBOSS = [
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green0.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green20.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green40.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green60.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green80.png",
+        "img/6_salsa_bottle/7_statusbars/7_statusbars/2_statusbar_endboss/green/green100.png"
     ];
+
+    percentage = 100;
 
     /**
-     * Erstellt eine Statusleiste.
+     * Creates the status bar and loads all status images.
      *
-     * @param {string} type Typ der Statusleiste.
-     * @param {number} x Horizontale Position.
-     * @param {number} y Vertikale Position.
-     * @param {number} percentage Startwert in Prozent.
+     * @returns {void}
      */
-    constructor(type, x, y, percentage = 100) {
+    constructor() {
         super();
-
-        this.setProperties(type, x, y);
-        this.loadStatusImages();
-        this.setPercentage(percentage);
-    }
-
-    /**
-     * Setzt Typ, Position und Größe.
-     *
-     * @param {string} type
-     * @param {number} x
-     * @param {number} y
-     * @returns {void}
-     */
-    setProperties(type, x, y) {
-        this.type = type;
-        this.x = x;
-        this.y = y;
+        this.loadImages(this.IMAGES_HEALTH);
+        this.loadImages(this.IMAGES_COINS);
+        this.loadImages(this.IMAGES_BOTTLES);
+        this.loadImages(this.IMAGES_ENDBOSS);
+        this.x = 50;
+        this.y = 5;
         this.width = 200;
-        this.height = 60;
+        this.height = 50;
+        this.setPercentage(100);
     }
 
     /**
-     * Lädt alle Bilder der ausgewählten Statusleiste vor.
-     *
-     * @returns {void}
-     */
-    loadStatusImages() {
-        const images = this.getImageCollection();
-
-        this.loadImages(images);
-        this.loadImage(images[images.length - 1]);
-    }
-
-    /**
-     * Setzt den Prozentwert und aktualisiert das Bild.
+     * Updates the health status.
      *
      * @param {number} percentage
      * @returns {void}
      */
     setPercentage(percentage) {
-        this.percentage =
-            this.limitPercentage(percentage);
-
-        this.updateImage();
+        this.percentage = percentage;
+        this.img =
+            this.imageCache[
+                this.IMAGES_HEALTH[this.resolvePercentImageIndex()]
+            ];
     }
 
     /**
-     * Setzt das passende bereits geladene Bild.
-     *
-     * @returns {void}
-     */
-    updateImage() {
-        const images =
-            this.getImageCollection();
-
-        const index =
-            this.resolveImageIndex();
-
-        const imagePath =
-            images[index];
-
-        const image =
-            this.imageCache[imagePath];
-
-        if (image) {
-            this.img = image;
-        }
-    }
-
-    /**
-     * Gibt die Bildliste des aktuellen Typs zurück.
-     *
-     * @returns {string[]}
-     */
-    getImageCollection() {
-        if (this.type === 'coin') {
-            return this.IMAGES_COIN;
-        }
-
-        if (this.type === 'bottle') {
-            return this.IMAGES_BOTTLE;
-        }
-
-        if (this.type === 'boss') {
-            return this.IMAGES_BOSS;
-        }
-
-        return this.IMAGES_HEALTH;
-    }
-
-    /**
-     * Begrenzt einen Wert auf 0 bis 100 Prozent.
+     * Updates the coin status.
      *
      * @param {number} percentage
-     * @returns {number}
+     * @returns {void}
      */
-    limitPercentage(percentage) {
-        const validPercentage =
-            Number.isFinite(percentage)
-                ? percentage
-                : 0;
-
-        return Math.max(
-            0,
-            Math.min(100, validPercentage)
-        );
+    collectCoin(percentage) {
+        this.percentage = percentage;
+        this.img =
+            this.imageCache[
+                this.IMAGES_COINS[this.resolvePercentImageIndex()]
+            ];
     }
 
     /**
-     * Ermittelt den passenden Bildindex.
+     * Updates the bottle status.
+     *
+     * @param {number} percentage
+     * @returns {void}
+     */
+    collectBottle(percentage) {
+        this.percentage = percentage;
+        this.img =
+            this.imageCache[
+                this.IMAGES_BOTTLES[this.resolvePercentImageIndex()]
+            ];
+    }
+
+    /**
+     * Updates the endboss health status.
+     *
+     * @param {number} percentage
+     * @returns {void}
+     */
+    healthEndboss(percentage) {
+        this.percentage = percentage;
+        this.img =
+            this.imageCache[
+                this.IMAGES_ENDBOSS[this.resolvePercentImageIndex()]
+            ];
+    }
+
+    /**
+     * Returns the matching image index.
      *
      * @returns {number}
      */
-    resolveImageIndex() {
-        if (this.percentage >= 100) {
-            return 5;
-        }
-
-        if (this.percentage >= 80) {
-            return 4;
-        }
-
-        if (this.percentage >= 60) {
-            return 3;
-        }
-
-        if (this.percentage >= 40) {
-            return 2;
-        }
-
-        if (this.percentage >= 20) {
-            return 1;
-        }
-
+    resolvePercentImageIndex() {
+        if (this.percentage >= 100) return 5;
+        if (this.percentage >= 80) return 4;
+        if (this.percentage >= 60) return 3;
+        if (this.percentage >= 40) return 2;
+        if (this.percentage > 0) return 1;
         return 0;
     }
 }

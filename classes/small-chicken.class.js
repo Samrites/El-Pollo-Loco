@@ -4,7 +4,7 @@ class SmallChicken extends MovableObject {
     height = 60;
     speed = 1;
 
-    isDead = false;
+    dead = false;
     removalReady = false;
 
     offset = {
@@ -15,18 +15,18 @@ class SmallChicken extends MovableObject {
     };
 
     IMAGES_WALKING = [
-        'img/3_enemies_chicken/chicken_small/1_walk/1_w.png',
-        'img/3_enemies_chicken/chicken_small/1_walk/2_w.png',
-        'img/3_enemies_chicken/chicken_small/1_walk/3_w.png'
+        "img/3_enemies_chicken/chicken_small/1_walk/1_w.png",
+        "img/3_enemies_chicken/chicken_small/1_walk/2_w.png",
+        "img/3_enemies_chicken/chicken_small/1_walk/3_w.png"
     ];
 
     IMAGE_DEAD =
-        'img/3_enemies_chicken/chicken_small/2_dead/dead.png';
+        "img/3_enemies_chicken/chicken_small/2_dead/dead.png";
 
     /**
-     * Erstellt ein kleines Huhn.
+     * Creates a small chicken.
      *
-     * @param {number} x Horizontale Startposition.
+     * @param {number} x Horizontal start position.
      */
     constructor(x = 1100) {
         super();
@@ -38,36 +38,27 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Setzt eine leicht zufällige Geschwindigkeit.
+     * Sets a slightly randomized movement speed.
      *
      * @returns {void}
      */
     setRandomSpeed() {
-        this.speed =
-            0.9 + Math.random() * 0.35;
+        this.speed = 0.9 + Math.random() * 0.35;
     }
 
     /**
-     * Lädt alle Lauf- und Todesbilder.
+     * Loads all walking and death images.
      *
      * @returns {void}
      */
     loadChickenImages() {
-        this.loadImage(
-            this.IMAGES_WALKING[0]
-        );
-
-        this.loadImages(
-            this.IMAGES_WALKING
-        );
-
-        this.loadImages([
-            this.IMAGE_DEAD
-        ]);
+        this.loadImage(this.IMAGES_WALKING[0]);
+        this.loadImages(this.IMAGES_WALKING);
+        this.loadImages([this.IMAGE_DEAD]);
     }
 
     /**
-     * Startet Bewegung und Animation.
+     * Starts movement and animation intervals.
      *
      * @returns {void}
      */
@@ -77,7 +68,7 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Startet die Bewegung nach links.
+     * Starts movement to the left.
      *
      * @returns {void}
      */
@@ -90,88 +81,87 @@ class SmallChicken extends MovableObject {
     }
 
     /**
-     * Startet die Laufanimation.
+     * Starts the walking animation.
      *
      * @returns {void}
      */
     startAnimationInterval() {
         this.startInterval(() => {
             if (this.canAnimate()) {
-                this.playAnimation(
-                    this.IMAGES_WALKING
-                );
+                this.playAnimation(this.IMAGES_WALKING);
             }
         }, 160);
     }
 
     /**
-     * Prüft, ob sich das kleine Huhn bewegen darf.
+     * Checks whether the small chicken may move.
      *
      * @returns {boolean}
      */
     canMove() {
-        return (
-            !this.isDead &&
-            (!this.world ||
-                !this.world.gameEnded)
+        return Boolean(
+            !this.dead &&
+            this.world &&
+            this.world.gameStarted &&
+            !this.world.gameEnded &&
+            !this.world.isPaused
         );
     }
 
     /**
-     * Prüft, ob die Laufanimation abgespielt werden darf.
+     * Checks whether the walking animation may run.
      *
      * @returns {boolean}
      */
     canAnimate() {
-        return (
-            !this.isDead &&
-            (!this.world ||
-                !this.world.stopDrawing)
+        return Boolean(
+            !this.dead &&
+            this.world &&
+            !this.world.stopDrawing &&
+            !this.world.isPaused
         );
     }
 
     /**
-     * Lässt das kleine Huhn sterben.
+     * Defeats the small chicken.
      *
      * @returns {void}
      */
     die() {
-        if (this.isDead) {
+        if (this.dead) {
             return;
         }
 
-        this.isDead = true;
+        this.dead = true;
         this.speed = 0;
         this.showDeadImage();
         this.scheduleRemoval();
     }
 
     /**
-     * Zeigt das Todesbild des kleinen Huhns.
+     * Displays the death image.
      *
      * @returns {void}
      */
     showDeadImage() {
-        this.img =
-            this.imageCache[
-                this.IMAGE_DEAD
-            ];
+        this.img = this.imageCache[this.IMAGE_DEAD];
     }
 
     /**
-     * Markiert das tote Huhn später zum Entfernen.
+     * Removes the chicken after a short delay.
      *
      * @returns {void}
      */
     scheduleRemoval() {
         this.startTimeout(() => {
             this.removalReady = true;
-            this.stopIntervals();
+            this.width = 0;
+            this.height = 0;
         }, 800);
     }
 
     /**
-     * Stoppt Bewegung, Intervalle und Timeouts.
+     * Stops movement and all active timers.
      *
      * @returns {void}
      */

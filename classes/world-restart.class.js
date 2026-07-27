@@ -1,80 +1,121 @@
 Object.assign(World.prototype, {
     /**
-     * Beendet das Spiel mit einem Sieg.
+     * Restarts the game and resets all active objects.
      *
+     * @param {boolean} startImmediately Whether the game starts immediately.
      * @returns {void}
      */
-    finishGameWithWin() {
-        if (this.gameEnded) {
-            return;
+    restartGame(startImmediately = false) {
+        gameSounds.stopAllSounds();
+        this.disposeActiveObjects();
+        this.resetRuntimeState();
+        this.resetUiState(startImmediately);
+
+        if (startImmediately) {
+            this.startGame();
+        } else {
+            gameSounds.playStartScreenLoop();
         }
-
-        this.prepareGameEnd();
-
-        this.endGameTimeout = setTimeout(() => {
-            this.endGameTimeout = null;
-            this.completeGameEnd(true);
-        }, 1400);
     },
 
     /**
-     * Beendet das Spiel mit einer Niederlage.
+     * Stops all active objects and their timers.
      *
      * @returns {void}
      */
-    finishGameWithLoss() {
-        if (this.gameEnded) {
-            return;
-        }
-
-        this.prepareGameEnd();
-
-        this.endGameTimeout = setTimeout(() => {
-            this.endGameTimeout = null;
-            this.completeGameEnd(false);
-        }, 1000);
+    disposeActiveObjects() {
+        this.collectDisposableObjects().forEach((object) => {
+            this.safeDispose(object);
+        });
     },
 
     /**
-     * Bereitet das Spielende vor.
+     * Returns all objects that may contain active timers.
      *
-     * Die Spiellogik wird sofort gestoppt.
-     * Das Zeichnen läuft kurz weiter, damit die
-     * Todes- oder Bossanimation sichtbar bleibt.
+     * @returns {Array}
+     */
+    collectDisposableObjects() {
+        return [
+            this.character,
+            ...(this.level?.enemies || []),
+            ...(this.level?.clouds || []),
+            ...(this.throwableObjects || []),
+            ...(this.collectableObjects || [])
+        ];
+    },
+
+    /**
+     * Stops one object when possible.
+     *
+     * @param {Object} object Game object.
+     * @returns {void}
+     */
+    safeDispose(object) {
+        if (!object) {
+            return;
+        }
+
+        if (typeof object.dispose === "function") {
+            object.dispose();
+            return;
+        }
+
+        if (typeof object.stop === "function") {
+            object.stop();
+        }
+    },
+
+    /**
+     * Resets all runtime values.
      *
      * @returns {void}
      */
-    prepareGameEnd() {
-        this.clearEndGameTimeout();
-        this.gameEnded = true;
-        this.canThrow = false;
-
-        this.stopGameInterval();
+    resetRuntimeState() {
+        this.resetGameplayFlags();
+        this.resetWorldObjects();
         this.resetKeyboardState();
+        if (typeof this.setupStatusBars === "function") {this.setupStatusBars();}
+        if (typeof this.setupCollectables === "function") {this.setupCollectables();}
+        if (typeof this.setWorld === "function") {this.setWorld();}
     },
 
     /**
-     * Beendet die Spielwelt und zeigt den Endscreen.
+     * Resets all gameplay flags.
      *
-     * @param {boolean} won Gibt an, ob das Spiel gewonnen wurde.
      * @returns {void}
      */
-    completeGameEnd(won) {
-        if (this.stopDrawing) {
-            return;
-        }
-
-        this.stopDrawing = true;
-        this.stopAnimationFrame();
-        this.stopAllGameObjects();
-
-        if (typeof showEndScreen === 'function') {
-            showEndScreen(won);
-        }
+    resetGameplayFlags() {
+        this.gameStarted = false;
+        this.gameEnded = false;
+        this.endScheduled = false;
+        this.isPaused = false;
+        this.stopDrawing = false;
+        this.camera_x = 0;
+        this.lastThrowTime = 0;
+        this.lastCharacterBottom = null;
+        if (this.endTimeout) {clearTimeout(this.endTimeout);this.endTimeout = null;}
     },
 
     /**
-     * Setzt alle Tastatur- und Touchzustände zurück.
+     * Creates fresh game objects.
+     *
+     * @returns {void}
+     */
+    resetWorldObjects() {
+        this.throwableObjects = [];
+        this.collectableObjects = [];
+        this.character = new Character();
+        this.level = createLevel1();
+        this.statusBar = new StatusBar();
+        this.statusBarCoins = new StatusBar();
+        this.statusBarBottles = new StatusBar();
+        this.statusBarEndboss = new StatusBar();
+        if (!this.startScreen) {this.startScreen = new StartScreen();}
+        this.endScreen = new EndScreen();
+    },
+
+    /**
+     * Resets every keyboard value.
      *
      * @returns {void}
      */
@@ -89,81 +130,16 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Stoppt die bestehende Spielwelt vollständig.
+     * Resets the visible interface.
      *
-     * Diese Methode wird vor einem Neustart verwendet,
-     * damit keine alten Intervalle weiterlaufen.
-     *
+     * @param {boolean} startImmediately Whether the game starts immediately.
      * @returns {void}
      */
-    stop() {
-        this.gameEnded = true;
-        this.stopDrawing = true;
-        this.canThrow = false;
-
-        this.clearEndGameTimeout();
-        this.stopGameInterval();
-        this.stopAnimationFrame();
-        this.stopAllGameObjects();
-        this.resetKeyboardState();
-    },
-
-    /**
-     * Löscht einen noch laufenden Endscreen-Timeout.
-     *
-     * @returns {void}
-     */
-    clearEndGameTimeout() {
-        if (this.endGameTimeout === null) {
-            return;
-        }
-
-        clearTimeout(this.endGameTimeout);
-        this.endGameTimeout = null;
-    },
-
-    /**
-     * Stoppt alle aktiven Objekte der Spielwelt.
-     *
-     * @returns {void}
-     */
-    stopAllGameObjects() {
-        this.stopObject(this.character);
-        this.stopObjects(this.enemies);
-        this.stopObjects(this.clouds);
-        this.stopObjects(this.coins);
-        this.stopObjects(this.bottles);
-        this.stopObjects(this.throwableObjects);
-    },
-
-    /**
-     * Stoppt alle Objekte eines Arrays.
-     *
-     * @param {Object[]} objects Liste der Spielobjekte.
-     * @returns {void}
-     */
-    stopObjects(objects) {
-        if (!Array.isArray(objects)) {
-            return;
-        }
-
-        objects.forEach((object) => {
-            this.stopObject(object);
-        });
-    },
-
-    /**
-     * Stoppt ein einzelnes Objekt sicher.
-     *
-     * @param {Object} object Spielobjekt.
-     * @returns {void}
-     */
-    stopObject(object) {
-        if (
-            object &&
-            typeof object.stop === 'function'
-        ) {
-            object.stop();
-        }
+    resetUiState(startImmediately = false) {
+        const startScreen = document.getElementById("startScreen");
+        const endScreen = document.getElementById("endScreen");
+        if (endScreen) {endScreen.classList.add("d-none");}
+        if (startImmediately) {if (startScreen) {startScreen.classList.add("d-none");} return;}
+        if (startScreen) {startScreen.classList.remove("d-none");}
     }
 });

@@ -1,18 +1,16 @@
 class BackgroundObject extends MovableObject {
-    width = 720;
+    width = 722;
     height = 480;
 
     /**
-     * Erstellt ein Hintergrundobjekt.
+     * Initializes the background object.
      *
-     * @param {string} imagePath
-     * @param {number} x
+     * @param {string} imagePath Path to the background image.
+     * @param {number} x Horizontal position.
      */
     constructor(imagePath, x) {
-        super();
-
-        this.loadImage(imagePath);
+        super().loadImage(imagePath);
         this.x = x;
-        this.y = 0;
+        this.y = 480 - this.height;
     }
 }

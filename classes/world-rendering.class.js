@@ -1,245 +1,190 @@
 Object.assign(World.prototype, {
     /**
-     * Zeichnet einen vollständigen Frame.
+     * Draws the current game frame.
      *
      * @returns {void}
      */
     draw() {
-        if (!this.ctx || !this.canvas) {
-            return;
-        }
-
-        this.clearCanvas();
-        this.updateCamera();
+        if (this.stopDrawing) {return;}
+        this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+        if (this.drawStartOrEndScreen()) {this.loopDraw();return;}
         this.drawGameScene();
-        this.scheduleNextFrame();
+        this.loopDraw();
     },
 
     /**
-     * Löscht den vorherigen Canvas-Inhalt.
+     * Draws the start or end screen when required.
      *
-     * @returns {void}
+     * @returns {boolean}
      */
-    clearCanvas() {
-        this.ctx.clearRect(
-            0,
-            0,
-            this.canvas.width,
-            this.canvas.height
-        );
-    },
-
-    /**
-     * Aktualisiert die Kameraposition.
-     *
-     * Pepe bleibt ungefähr 100 Pixel vom linken Rand entfernt.
-     * Am Levelende wird die Kamera gestoppt.
-     *
-     * @returns {void}
-     */
-    updateCamera() {
-        if (!this.character) {
-            this.camera_x = 0;
-            return;
+    drawStartOrEndScreen() {
+        if (!this.gameStarted) {
+            this.drawOnlyStartScreen();
+            return true;
         }
 
-        const desiredCamera =
-            -this.character.x + 100;
+        if (this.gameEnded) {
+            this.drawOnlyEndScreen();
+            return true;
+        }
 
-        const minimumCamera =
-            this.getMinimumCameraPosition();
-
-        this.camera_x = Math.max(
-            minimumCamera,
-            Math.min(0, desiredCamera)
-        );
+        return false;
     },
 
     /**
-     * Berechnet die kleinste erlaubte Kameraposition.
+     * Draws only the start screen.
      *
-     * @returns {number}
+     * @returns {void}
      */
-    getMinimumCameraPosition() {
-        const levelWidth =
-            Number.isFinite(this.level_end_x)
-                ? this.level_end_x
-                : this.canvas.width;
-
-        return -Math.max(
-            0,
-            levelWidth - this.canvas.width
-        );
+    drawOnlyStartScreen() {
+        if (this.startScreen) {
+            this.startScreen.draw(this.ctx);
+        }
     },
 
     /**
-     * Zeichnet Spielwelt und feste Statusleisten.
+     * Draws only the end screen.
+     *
+     * @returns {void}
+     */
+    drawOnlyEndScreen() {
+        if (this.endScreen) {
+            this.endScreen.draw(this.ctx);
+        }
+    },
+
+    /**
+     * Draws the complete game scene.
      *
      * @returns {void}
      */
     drawGameScene() {
+        this.updateCameraPosition();
+
+        this.ctx.save();
+        this.ctx.translate(this.camera_x, 0);
+
         this.drawWorldObjects();
+        this.addToMap(this.character);
+
+        this.ctx.restore();
+
         this.drawStatusBars();
     },
 
     /**
-     * Zeichnet alle Objekte innerhalb der Spielwelt.
+     * Updates and limits the camera position.
      *
-     * Die Kamera beeinflusst nur die Spielwelt,
-     * aber nicht die Statusleisten.
+     * @returns {void}
+     */
+    updateCameraPosition() {
+        const desiredCameraPosition = -this.character.x + 100;
+        const maximumCameraMovement = Math.min(0,this.canvas.width - this.level.level_end_x);
+        this.camera_x = Math.max(maximumCameraMovement,Math.min(0,desiredCameraPosition));
+    },
+
+    /**
+     * Draws all objects in the correct layer order.
      *
      * @returns {void}
      */
     drawWorldObjects() {
-        this.ctx.save();
-        this.ctx.translate(this.camera_x, 0);
-
-        this.drawBackgroundObjects();
-        this.drawCollectableObjects();
-        this.drawGameCharacters();
-
-        this.ctx.restore();
+        this.drawAirBackground();
+        this.addObjectsToMap(this.level.clouds);
+        this.drawForegroundBackgrounds();
+        this.addObjectsToMap(this.collectableObjects);
+        this.addObjectsToMap(this.level.enemies);
+        this.addObjectsToMap(this.throwableObjects);
     },
 
     /**
-     * Zeichnet Hintergründe und Wolken.
+     * Draws the air background behind the clouds.
      *
      * @returns {void}
      */
-    drawBackgroundObjects() {
-        this.addObjectsToMap(
-            this.backgroundObjects
-        );
+    drawAirBackground() {
+        const airBackgrounds =
+            this.level.backgroundObjects.filter(
+                (background) =>
+                    this.isAirBackground(background)
+            );
 
-        this.addObjectsToMap(
-            this.clouds
-        );
+        this.addObjectsToMap(airBackgrounds);
     },
 
     /**
-     * Zeichnet Münzen und sammelbare Flaschen.
+     * Draws all other background layers in front of the clouds.
      *
      * @returns {void}
      */
-    drawCollectableObjects() {
-        this.addObjectsToMap(
-            this.coins
-        );
+    drawForegroundBackgrounds() {
+        const foregroundBackgrounds =
+            this.level.backgroundObjects.filter(
+                (background) =>
+                    !this.isAirBackground(background)
+            );
 
         this.addObjectsToMap(
-            this.bottles
+            foregroundBackgrounds
         );
     },
 
     /**
-     * Zeichnet Gegner, Pepe und Wurfflaschen.
+     * Checks whether a background object uses the air layer.
      *
-     * @returns {void}
+     * @param {BackgroundObject} background Background object.
+     * @returns {boolean}
      */
-    drawGameCharacters() {
-        this.addObjectsToMap(
-            this.enemies
-        );
+    isAirBackground(background) {
+        const imageSource =
+            background.img?.src || "";
 
-        this.addToMap(
-            this.character
-        );
-
-        this.addObjectsToMap(
-            this.throwableObjects
+        return imageSource.includes(
+            "/air.png"
         );
     },
 
     /**
-     * Zeichnet die festen Statusleisten.
+     * Draws all fixed status bars.
      *
      * @returns {void}
      */
     drawStatusBars() {
-        this.addToMap(
-            this.healthBar
-        );
+        this.addToMap(this.statusBar);
+        this.addToMap(this.statusBarCoins);
+        this.addToMap(this.statusBarBottles);
 
-        this.addToMap(
-            this.coinBar
-        );
-
-        this.addToMap(
-            this.bottleBar
-        );
-
-        this.drawBossBar();
-    },
-
-    /**
-     * Zeichnet die Bossleiste nur im Bossbereich.
-     *
-     * @returns {void}
-     */
-    drawBossBar() {
-        const boss = this.getEndboss();
-
-        if (!this.shouldShowBossBar(boss)) {
-            return;
+        if (this.shouldShowEndbossBar()) {
+            this.addToMap(
+                this.statusBarEndboss
+            );
         }
-
-        this.addToMap(
-            this.bossBar
-        );
     },
 
     /**
-     * Prüft, ob die Bossleiste sichtbar sein soll.
+     * Checks whether the endboss status bar should be visible.
      *
-     * @param {Endboss|undefined} boss
      * @returns {boolean}
      */
-    shouldShowBossBar(boss) {
-        if (!boss) {
-            return false;
-        }
+    shouldShowEndbossBar() {
+        const boss = this.getEndboss?.();
 
-        if (
-            boss.isDead ||
-            this.gameEnded
-        ) {
+        if (!boss || !this.character) {
             return false;
         }
 
         return (
-            boss.isActivated ||
-            this.character.x >=
-                this.getBossBarActivationPoint(boss)
+            this.character.x >
+            boss.x - 900
         );
     },
 
     /**
-     * Berechnet den Startpunkt der Bossleiste.
-     *
-     * @param {Endboss} boss
-     * @returns {number}
-     */
-    getBossBarActivationPoint(boss) {
-        if (
-            typeof boss.leftBoundary ===
-            'number'
-        ) {
-            return boss.leftBoundary - 300;
-        }
-
-        return boss.x - 500;
-    },
-
-    /**
-     * Startet den nächsten Zeichen-Frame.
+     * Starts the next animation frame.
      *
      * @returns {void}
      */
-    scheduleNextFrame() {
-        if (this.stopDrawing) {
-            return;
-        }
-
+    loopDraw() {
         this.animationFrameId =
             requestAnimationFrame(() => {
                 this.draw();
@@ -247,9 +192,9 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Zeichnet alle Objekte eines Arrays.
+     * Draws multiple objects on the canvas.
      *
-     * @param {DrawableObject[]} objects
+     * @param {DrawableObject[]} objects Objects to draw.
      * @returns {void}
      */
     addObjectsToMap(objects) {
@@ -263,71 +208,45 @@ Object.assign(World.prototype, {
     },
 
     /**
-     * Zeichnet ein einzelnes Objekt.
+     * Draws one object on the canvas.
      *
-     * @param {DrawableObject} object
+     * @param {DrawableObject} object Object to draw.
      * @returns {void}
      */
     addToMap(object) {
-        if (!object || !object.img) {
-            return;
-        }
-
-        if (object.otherDirection) {
-            this.flipImage(object);
-        }
-
-        this.drawObject(object);
-
-        if (object.otherDirection) {
-            this.flipImageBack(object);
-        }
-    },
-
-    /**
-     * Ruft die Zeichenmethoden eines Objekts auf.
-     *
-     * @param {DrawableObject} object
-     * @returns {void}
-     */
-    drawObject(object) {
+        if (!object) {return;}
+        if (object.otherDirection) {this.flipImage(object);}
         object.draw(this.ctx);
-
-        if (
-            typeof object.drawFrame ===
-            'function'
-        ) {
-            object.drawFrame(this.ctx);
-        }
+        object.drawFrame(this.ctx);
+        if (object.otherDirection) {this.flipImageBack(object);}
     },
 
     /**
-     * Spiegelt ein Objekt horizontal.
+     * Flips an object horizontally.
      *
-     * @param {DrawableObject} object
+     * @param {DrawableObject} object Object to flip.
      * @returns {void}
      */
     flipImage(object) {
         this.ctx.save();
+        this.ctx.translate(
+            object.width,
+            0
+        );
         this.ctx.scale(-1, 1);
-
         object.x =
-            object.x * -1 -
-            object.width;
+            object.x * -1;
     },
 
     /**
-     * Setzt die Spiegelung zurück.
+     * Restores the object after horizontal flipping.
      *
-     * @param {DrawableObject} object
+     * @param {DrawableObject} object Flipped object.
      * @returns {void}
      */
     flipImageBack(object) {
         object.x =
-            (
-                object.x +
-                object.width
-            ) * -1;
+            object.x * -1;
 
         this.ctx.restore();
     }

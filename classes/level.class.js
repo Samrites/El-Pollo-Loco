@@ -4,31 +4,22 @@ class Level {
     backgroundObjects;
     coins;
     bottles;
-    level_end_x;
+    level_end_x = 6000;
 
     /**
-     * Erstellt ein Level mit allen Spielobjekten.
+     * Creates a level with all game objects.
      *
-     * @param {MovableObject[]} enemies
-     * @param {Cloud[]} clouds
-     * @param {BackgroundObject[]} backgroundObjects
-     * @param {Coin[]} coins
-     * @param {Bottle[]} bottles
-     * @param {number} levelEndX
+     * @param {MovableObject[]} enemies Enemies in the level.
+     * @param {Cloud[]} clouds Clouds in the background.
+     * @param {BackgroundObject[]} backgroundObjects Background layers.
+     * @param {Coin[]} coins Collectable coins.
+     * @param {Bottle[]} bottles Collectable bottles.
      */
-    constructor(
-        enemies,
-        clouds,
-        backgroundObjects,
-        coins,
-        bottles,
-        levelEndX = 6000
-    ) {
+    constructor(enemies, clouds, backgroundObjects, coins = [], bottles = []) {
         this.enemies = enemies;
         this.clouds = clouds;
         this.backgroundObjects = backgroundObjects;
         this.coins = coins;
         this.bottles = bottles;
-        this.level_end_x = levelEndX;
     }
 }

@@ -1,298 +1,147 @@
 class ThrowableObject extends MovableObject {
-    IMAGES_ROTATION = [
-        'img/6_salsa_bottle/bottle_rotation/1_bottle_rotation.png',
-        'img/6_salsa_bottle/bottle_rotation/2_bottle_rotation.png',
-        'img/6_salsa_bottle/bottle_rotation/3_bottle_rotation.png',
-        'img/6_salsa_bottle/bottle_rotation/4_bottle_rotation.png'
+    IMAGE_BOTTLE_THROW = [
+        "img/6_salsa_bottle/bottle_rotation/1_bottle_rotation.png",
+        "img/6_salsa_bottle/bottle_rotation/2_bottle_rotation.png",
+        "img/6_salsa_bottle/bottle_rotation/3_bottle_rotation.png",
+        "img/6_salsa_bottle/bottle_rotation/4_bottle_rotation.png"
     ];
 
-    IMAGES_SPLASH = [
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/1_bottle_splash.png',
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/2_bottle_splash.png',
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/3_bottle_splash.png',
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/4_bottle_splash.png',
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/5_bottle_splash.png',
-        'img/6_salsa_bottle/bottle_rotation/bottle_splash/6_bottle_splash.png'
+    IMAGE_BOTTLE_SPLASH = [
+        "img/6_salsa_bottle/bottle_splash/1_bottle_splash.png",
+        "img/6_salsa_bottle/bottle_splash/2_bottle_splash.png",
+        "img/6_salsa_bottle/bottle_splash/3_bottle_splash.png",
+        "img/6_salsa_bottle/bottle_splash/4_bottle_splash.png",
+        "img/6_salsa_bottle/bottle_splash/5_bottle_splash.png",
+        "img/6_salsa_bottle/bottle_splash/6_bottle_splash.png"
     ];
-
-    speedX = 10;
-    speedY = -8;
-    acceleration = 0.5;
-    groundY = 360;
-
-    splash = false;
-    splashFinished = false;
-    splashFrameIndex = 0;
-
-    hitProcessed = false;
-    removeFromWorld = false;
-
-    offset = {
-        top: 12,
-        right: 12,
-        bottom: 12,
-        left: 12
-    };
 
     /**
-     * Erstellt eine geworfene Flasche.
+     * Creates and throws a salsa bottle.
      *
-     * @param {number} x Horizontale Startposition.
-     * @param {number} y Vertikale Startposition.
-     * @param {boolean} otherDirection Wurfrichtung nach links.
+     * @param {number} x Horizontal start position.
+     * @param {number} y Vertical start position.
+     * @param {number} groundY Ground position.
+     * @param {number} direction Throw direction.
      */
-    constructor(x, y, otherDirection = false) {
+    constructor(x, y, groundY, direction) {
         super();
+        this.loadImage( "img/6_salsa_bottle/1_salsa_bottle_on_ground.png");
+        this.loadImages(this.IMAGE_BOTTLE_THROW);
+        this.loadImages(this.IMAGE_BOTTLE_SPLASH);
+        this.initializeThrowProperties(x,y,groundY,direction);
+        this.throw();
+    }
 
+    /**
+     * Sets all properties required for the throw.
+     *
+     * @param {number} x Horizontal start position.
+     * @param {number} y Vertical start position.
+     * @param {number} groundY Ground position.
+     * @param {number} direction Throw direction.
+     * @returns {void}
+     */
+    initializeThrowProperties(x, y, groundY, direction) {
         this.x = x;
         this.y = y;
-        this.otherDirection = otherDirection;
         this.width = 50;
         this.height = 70;
-
-        this.loadBottleImages();
-        this.loadImage(this.IMAGES_ROTATION[0]);
-        this.startThrow();
+        this.groundY = groundY;
+        this.direction = direction;
+        this.hasSplashed = false;
+        this.offset = {top:10,right:10,bottom:10,left:10}
+        ;
     }
 
     /**
-     * Lädt alle Rotations- und Splash-Bilder.
+     * Starts the bottle throw.
      *
      * @returns {void}
      */
-    loadBottleImages() {
-        this.loadImages(this.IMAGES_ROTATION);
-        this.loadImages(this.IMAGES_SPLASH);
-    }
+    throw() {
+        this.speedY = -12;
+        this.acceleration = 1;
 
-    /**
-     * Startet Bewegung, Animation und Sound.
-     *
-     * @returns {void}
-     */
-    startThrow() {
+        this.applyGravity();
+        this.startThrowAnimation();
         this.startThrowMovement();
-        this.startBottleAnimation();
-        this.playThrowSound();
     }
 
     /**
-     * Spielt den Wurfsound ab.
-     *
-     * @returns {void}
-     */
-    playThrowSound() {
-        if (
-            typeof playBottleThrowSound ===
-            'function'
-        ) {
-            playBottleThrowSound();
-        }
-    }
-
-    /**
-     * Startet die Flugbewegung.
-     *
-     * @returns {void}
-     */
-    startThrowMovement() {
-        this.startInterval(() => {
-            if (!this.canBottleMove()) {
-                return;
-            }
-
-            this.updateBottlePosition();
-            this.checkGroundImpact();
-        }, 1000 / 60);
-    }
-
-    /**
-     * Prüft, ob sich die Flasche bewegen darf.
+     * Checks whether the bottle is above the ground.
      *
      * @returns {boolean}
      */
-    canBottleMove() {
-        if (
-            this.splash ||
-            this.removeFromWorld
-        ) {
-            return false;
-        }
-
-        return (
-            !this.world ||
-            !this.world.gameEnded
-        );
+    isAboveGround() {
+        return this.y < this.groundY;
     }
 
     /**
-     * Aktualisiert die Position der Flasche.
+     * Starts the rotation animation.
      *
      * @returns {void}
      */
-    updateBottlePosition() {
-        this.moveBottleHorizontally();
-        this.moveBottleVertically();
-    }
-
-    /**
-     * Bewegt die Flasche nach links oder rechts.
-     *
-     * @returns {void}
-     */
-    moveBottleHorizontally() {
-        const direction =
-            this.otherDirection ? -1 : 1;
-
-        this.x +=
-            this.speedX * direction;
-    }
-
-    /**
-     * Bewegt die Flasche nach oben und unten.
-     *
-     * @returns {void}
-     */
-    moveBottleVertically() {
-        this.y += this.speedY;
-        this.speedY += this.acceleration;
-    }
-
-    /**
-     * Prüft, ob die Flasche den Boden erreicht.
-     *
-     * @returns {void}
-     */
-    checkGroundImpact() {
-        if (this.y < this.groundY) {
-            return;
-        }
-
-        this.y = this.groundY;
-        this.splashBottle();
-    }
-
-    /**
-     * Startet die Rotations- und Splash-Animation.
-     *
-     * @returns {void}
-     */
-    startBottleAnimation() {
-        this.startInterval(() => {
-            if (this.removeFromWorld) {
+    startThrowAnimation() {
+        this.animationInterval = this.trackInterval(() => {
+            if (this.world && this.world.isPaused) {
                 return;
             }
 
-            this.updateBottleAnimation();
+            if (!this.hasSplashed) {
+                this.playAnimation(this.IMAGE_BOTTLE_THROW);
+            }
         }, 100);
     }
 
     /**
-     * Wählt die aktuelle Animation aus.
+     * Moves the bottle horizontally.
      *
      * @returns {void}
      */
-    updateBottleAnimation() {
-        if (this.splash) {
-            this.playSplashAnimationOnce();
-            return;
-        }
-
-        this.playAnimation(
-            this.IMAGES_ROTATION
-        );
+    startThrowMovement() {
+        this.throwInterval = this.trackInterval(() => {if (this.world && this.world.isPaused) {return;} if (this.hasSplashed) {return;} this.x += 8 * this.direction;if (!this.isAboveGround()) {this.onImpact();}},1000 / 60);
     }
 
     /**
-     * Spielt die Splash-Animation einmal ab.
+     * Handles the bottle impact.
      *
      * @returns {void}
      */
-    playSplashAnimationOnce() {
-        if (this.splashFinished) {
-            return;
-        }
-
-        this.showCurrentSplashFrame();
-        this.advanceSplashAnimation();
-    }
-
-    /**
-     * Zeigt das aktuelle Splash-Bild.
-     *
-     * @returns {void}
-     */
-    showCurrentSplashFrame() {
-        const imagePath =
-            this.IMAGES_SPLASH[
-                this.splashFrameIndex
-            ];
-
-        const image =
-            this.imageCache[imagePath];
-
-        if (image) {
-            this.img = image;
-        }
-    }
-
-    /**
-     * Wechselt zum nächsten Splash-Bild.
-     *
-     * @returns {void}
-     */
-    advanceSplashAnimation() {
-        const lastFrame =
-            this.IMAGES_SPLASH.length - 1;
-
-        if (
-            this.splashFrameIndex <
-            lastFrame
-        ) {
-            this.splashFrameIndex++;
-            return;
-        }
-
-        this.finishSplashAnimation();
-    }
-
-    /**
-     * Beendet die Splash-Animation.
-     *
-     * @returns {void}
-     */
-    finishSplashAnimation() {
-        this.splashFinished = true;
-        this.removeFromWorld = true;
-        this.stopIntervals();
-    }
-
-    /**
-     * Startet den Splash nach einem Treffer.
-     *
-     * @returns {void}
-     */
-    splashBottle() {
-        if (this.splash) {
-            return;
-        }
-
-        this.splash = true;
-        this.hitProcessed = true;
-        this.speedX = 0;
+    onImpact(useGroundPosition = true) {
+        if (this.hasSplashed) {return;}
+        if (useGroundPosition) {this.y = this.groundY;}
         this.speedY = 0;
-        this.splashFrameIndex = 0;
-        this.currentImage = 0;
+        clearInterval(this.animationInterval);
+        clearInterval(this.throwInterval);
+        this.splash();
     }
 
     /**
-     * Stoppt die Flasche vollständig.
+     * Plays the splash animation.
      *
      * @returns {void}
      */
-    stop() {
-        this.speedX = 0;
-        this.speedY = 0;
-        super.stop();
+    splash() {
+        this.hasSplashed = true;
+        gameSounds.playBottleSplash();
+        let imageIndex = 0;
+        const splashInterval = this.trackInterval(() => {if (this.world && this.world.isPaused) {return;} const imagePath = this.IMAGE_BOTTLE_SPLASH[imageIndex];this.img = this.imageCache[imagePath];imageIndex++;if (imageIndex >= this.IMAGE_BOTTLE_SPLASH.length) {clearInterval(splashInterval);this.width = 0;this.height = 0;}},100);
+    }
+
+    /**
+     * Stops all running bottle intervals.
+     *
+     * @returns {void}
+     */
+    dispose() {
+        if (this.animationInterval) {
+            clearInterval(this.animationInterval);
+        }
+
+        if (this.throwInterval) {
+            clearInterval(this.throwInterval);
+        }
+
+        super.dispose();
     }
 }

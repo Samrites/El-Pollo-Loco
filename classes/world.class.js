@@ -1,366 +1,165 @@
 class World {
-    character;
-    level;
-
-    enemies = [];
-    clouds = [];
-    coins = [];
-    bottles = [];
-    backgroundObjects = [];
-    throwableObjects = [];
+    character = new Character();
+    level = createLevel1();
 
     canvas;
     ctx;
     keyboard;
 
-    healthBar;
-    coinBar;
-    bottleBar;
-    bossBar;
+    camera_x = 0;
+
+    statusBar = new StatusBar();
+    statusBarCoins = new StatusBar();
+    statusBarBottles = new StatusBar();
+    statusBarEndboss = new StatusBar();
+
+    throwableObjects = [];
+    collectableObjects = [];
+
+    totalCoins = 0;
+    totalBottles = 0;
+
+    lastThrowTime = 0;
+    lastCharacterBottom = null;
+
+    startScreen = new StartScreen();
+    endScreen = new EndScreen();
+
+    gameStarted = false;
+    gameEnded = false;
+    endScheduled = false;
+    isPaused = false;
+    stopDrawing = false;
 
     gameInterval = null;
     animationFrameId = null;
-    endGameTimeout = null;
-
-    camera_x = 0;
-    level_end_x = 6000;
-
-    coinCount = 0;
-    bottleCount = 0;
-    maxCoins = 0;
-    maxBottles = 0;
-
-    lastCharacterHit = 0;
-    characterHitCooldown = 1000;
-
-    canThrow = true;
-    gameEnded = false;
-    stopDrawing = false;
+    endTimeout = null;
 
     /**
-     * Erstellt eine neue Spielwelt.
+     * Creates the game world.
      *
-     * @param {HTMLCanvasElement} canvas Zeichenfläche des Spiels.
-     * @param {Keyboard} keyboard Tastatursteuerung.
+     * @param {HTMLCanvasElement} canvas Game canvas.
+     * @param {Keyboard} keyboard Keyboard state.
      */
     constructor(canvas, keyboard) {
         this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
+        this.ctx = canvas.getContext("2d");
         this.keyboard = keyboard;
 
-        this.initializeWorld();
-        this.run();
+        this.setupStatusBars();
+        this.setupCollectables();
+        this.setWorld();
         this.draw();
+        this.run();
+
+        gameSounds.playStartScreenLoop();
     }
 
     /**
-     * Erstellt und verbindet alle Bestandteile der Spielwelt.
+     * Starts the game.
      *
      * @returns {void}
      */
-    initializeWorld() {
-        this.resetWorldValues();
-        this.createWorld();
-        this.createStatusBars();
-        this.connectObjectsToWorld();
-        this.updateInitialStatusBars();
-    }
-
-    /**
-     * Setzt veränderliche Spielwerte auf den Anfang zurück.
-     *
-     * @returns {void}
-     */
-    resetWorldValues() {
-        this.coinCount = 0;
-        this.bottleCount = 0;
-        this.lastCharacterHit = 0;
-        this.canThrow = true;
+    startGame() {
+        this.gameStarted = true;
         this.gameEnded = false;
-        this.stopDrawing = false;
-        this.camera_x = 0;
-        this.throwableObjects = [];
+        this.isPaused = false;
+        this.character.resetIdleTimer();
+
+        gameSounds.playGameplayBackgroundLoop();
     }
 
     /**
-     * Erstellt Spielfigur und ein neues Level.
+     * Updates the pause state.
      *
+     * @param {boolean} paused New pause state.
      * @returns {void}
      */
-    createWorld() {
-        this.character = new Character();
-        this.level = createLevel1();
-
-        this.enemies = this.level.enemies || [];
-        this.clouds = this.level.clouds || [];
-        this.coins = this.level.coins || [];
-        this.bottles = this.level.bottles || [];
-        this.backgroundObjects =
-            this.level.backgroundObjects || [];
-
-        this.setLevelEnd();
-        this.setMaximumCollectables();
+    setPaused(paused) {
+        if (this.gameEnded || this.isPaused === paused) {return;}
+        this.isPaused = paused;
+        if (paused) {this.releaseInputs();}
+        this.syncBackgroundAudio();
     }
 
     /**
-     * Übernimmt das Levelende aus dem aktuellen Level.
+     * Releases all active keyboard inputs.
      *
      * @returns {void}
      */
-    setLevelEnd() {
-        if (
-            Number.isFinite(
-                this.level.level_end_x
-            )
-        ) {
-            this.level_end_x =
-                this.level.level_end_x;
-        }
-    }
-
-    /**
-     * Speichert die maximale Anzahl der Sammelobjekte.
-     *
-     * @returns {void}
-     */
-    setMaximumCollectables() {
-        this.maxCoins = this.coins.length;
-        this.maxBottles = this.bottles.length;
-    }
-
-    /**
-     * Erstellt alle Statusleisten.
-     *
-     * @returns {void}
-     */
-    createStatusBars() {
-        this.healthBar = new StatusBar(
-            'health',
-            20,
-            0,
-            100
-        );
-
-        this.coinBar = new StatusBar(
-            'coin',
-            20,
-            45,
-            0
-        );
-
-        this.bottleBar = new StatusBar(
-            'bottle',
-            20,
-            90,
-            0
-        );
-
-        this.bossBar = new StatusBar(
-            'boss',
-            this.canvas.width - 220,
-            60,
-            100
-        );
-    }
-
-    /**
-     * Setzt die Statusleisten auf die tatsächlichen Startwerte.
-     *
-     * @returns {void}
-     */
-    updateInitialStatusBars() {
-        this.updateHealthBar();
-        this.updateCoinBar();
-        this.updateBottleBar();
-        this.updateBossBar();
-    }
-
-    /**
-     * Verbindet alle aktiven Objekte mit dieser Spielwelt.
-     *
-     * @returns {void}
-     */
-    connectObjectsToWorld() {
-        this.character.world = this;
-
-        this.connectObjects(this.enemies);
-        this.connectObjects(this.clouds);
-        this.connectObjects(this.coins);
-        this.connectObjects(this.bottles);
-    }
-
-    /**
-     * Verbindet alle Objekte eines Arrays mit der World.
-     *
-     * @param {DrawableObject[]} objects
-     * @returns {void}
-     */
-    connectObjects(objects) {
-        if (!Array.isArray(objects)) {
+    releaseInputs() {
+        if (!this.keyboard) {
             return;
         }
 
-        objects.forEach((object) => {
-            if (object) {
-                object.world = this;
-            }
+        Object.keys(this.keyboard).forEach((key) => {
+            this.keyboard[key] = false;
         });
     }
 
     /**
-     * Startet die zentrale Spiellogik.
-     *
-     * Ein vorhandenes Intervall wird zuerst beendet,
-     * damit nach einem Neustart nichts doppelt läuft.
+     * Synchronizes the background music with the game state.
      *
      * @returns {void}
      */
-    run() {
-        this.stopGameInterval();
-
-        this.gameInterval = setInterval(() => {
-            if (this.canRunGameChecks()) {
-                this.runGameChecks();
-            }
-        }, 1000 / 60);
+    syncBackgroundAudio() {
+        if (this.isPaused) {this.pauseBackgroundAudio();return;}
+        if (gameSounds.isMuted() || this.gameEnded) {return;}
+        if (this.gameStarted) {gameSounds.playGameplayBackgroundLoop();} else {gameSounds.playStartScreenLoop();}
     }
 
     /**
-     * Prüft, ob die Spiellogik weiterlaufen darf.
-     *
-     * @returns {boolean}
-     */
-    canRunGameChecks() {
-        return (
-            !this.gameEnded &&
-            !this.stopDrawing
-        );
-    }
-
-    /**
-     * Führt alle regelmäßigen Spielprüfungen aus.
+     * Pauses the background music.
      *
      * @returns {void}
      */
-    runGameChecks() {
-        this.checkCollectableObjects();
-        this.checkThrowObjects();
-        this.checkThrowableCollisions();
-        this.checkEnemyCollisions();
-        this.removeFinishedObjects();
+    pauseBackgroundAudio() {
+        gameSounds.startScreenMusic.pause();
     }
 
     /**
-     * Prüft Münzen und sammelbare Flaschen.
+     * Sets the positions and values of all status bars.
      *
      * @returns {void}
      */
-    checkCollectableObjects() {
-        this.checkCoinCollisions();
-        this.checkBottleCollisions();
+    setupStatusBars() {
+        this.placeStatusBars();
+        this.initializeStatusBarValues();
     }
 
     /**
-     * Prüft Treffer geworfener Flaschen.
+     * Places all status bars on the canvas.
      *
      * @returns {void}
      */
-    checkThrowableCollisions() {
-        this.checkBottleEnemyCollisions();
-        this.checkBottleBossCollisions();
+    placeStatusBars() {
+        this.statusBar.x = 30;
+        this.statusBar.y = 5;
+        this.statusBarCoins.x = 30;
+        this.statusBarCoins.y = 50;
+        this.statusBarBottles.x = 30;
+        this.statusBarBottles.y = 95;
+        this.statusBarEndboss.x = this.canvas.width - 230;
+        this.statusBarEndboss.y = 55;
     }
 
     /**
-     * Prüft Sprungtreffer und Gegnerschaden.
-     *
-     * Der Sprungtreffer wird zuerst geprüft,
-     * damit Pepe beim Springen auf ein Huhn
-     * nicht gleichzeitig Schaden bekommt.
+     * Sets the initial status bar values.
      *
      * @returns {void}
      */
-    checkEnemyCollisions() {
-        this.checkJumpOnEnemies();
-        this.checkCharacterEnemyCollisions();
-        this.checkCharacterBossCollision();
-    }
-
-    /**
-     * Entfernt abgeschlossene Spielobjekte.
-     *
-     * @returns {void}
-     */
-    removeFinishedObjects() {
-        this.removeDeadEnemies();
-        this.removeFinishedBottles();
-    }
-
-    /**
-     * Gibt den Endboss des aktuellen Levels zurück.
-     *
-     * @returns {Endboss|undefined}
-     */
-    getEndboss() {
-        return this.enemies.find((enemy) => {
-            return enemy instanceof Endboss;
-        });
-    }
-
-    /**
-     * Prüft, ob ein Gegner ein normales Huhn ist.
-     *
-     * @param {MovableObject} enemy
-     * @returns {boolean}
-     */
-    isNormalEnemy(enemy) {
-        return (
-            enemy instanceof Chicken ||
-            enemy instanceof SmallChicken
-        );
-    }
-
-    /**
-     * Beendet das zentrale Spielintervall.
-     *
-     * Diese Methode ist wichtig für Spielende
-     * und Neustart.
-     *
-     * @returns {void}
-     */
-    stopGameInterval() {
-        if (!this.gameInterval) {
-            return;
-        }
-
-        clearInterval(this.gameInterval);
-        this.gameInterval = null;
-    }
-
-    /**
-     * Stoppt das Zeichnen des nächsten Frames.
-     *
-     * @returns {void}
-     */
-    stopAnimationFrame() {
-        if (!this.animationFrameId) {
-            return;
-        }
-
-        cancelAnimationFrame(
-            this.animationFrameId
+    initializeStatusBarValues() {
+        this.statusBar.setPercentage(
+            this.character.energy
         );
 
-        this.animationFrameId = null;
+        this.statusBarCoins.coins = 0;
+        this.statusBarCoins.collectCoin(0);
+
+        this.statusBarBottles.bottles = 0;
+        this.statusBarBottles.collectBottle(0);
+
+        this.statusBarEndboss.healthEndboss(100);
     }
 
-    /**
-     * Stoppt die zentrale Spiellogik und das Zeichnen.
-     *
-     * @returns {void}
-     */
-    stopWorld() {
-        this.stopGameInterval();
-        this.stopAnimationFrame();
-        this.stopDrawing = true;
-    }
 }
