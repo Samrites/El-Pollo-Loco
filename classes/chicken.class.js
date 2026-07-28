@@ -81,25 +81,7 @@ class Chicken extends MovableObject {
      * @returns {void}
      */
     startAnimationInterval() {
-        this.startInterval(() => {
-            if (
-                this.world &&
-                this.world.isPaused
-            ) {
-                return;
-            }
-
-            if (this.dead) {
-                this.playAnimation(
-                    this.IMAGES_DEAD
-                );
-                return;
-            }
-
-            this.playAnimation(
-                this.IMAGES_WALKING
-            );
-        }, 200);
+        this.startInterval(() => {if (this.world && this.world.isPaused) {return;} if (this.dead) {this.playAnimation(this.IMAGES_DEAD);return;} this.playAnimation(this.IMAGES_WALKING);},200);
     }
 
     /**

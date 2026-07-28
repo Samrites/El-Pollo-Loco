@@ -25,21 +25,8 @@ class DrawableObject {
      * @returns {void}
      */
     draw(ctx) {
-        if (
-            !this.img ||
-            !this.img.complete ||
-            this.img.naturalWidth === 0
-        ) {
-            return;
-        }
-
-        ctx.drawImage(
-            this.img,
-            this.x,
-            this.y,
-            this.width,
-            this.height
-        );
+        if (!this.img || !this.img.complete || this.img.naturalWidth === 0) {return;}
+        ctx.drawImage(this.img,this.x,this.y,this.width,this.height);
     }
 
     /**

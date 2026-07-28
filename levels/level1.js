@@ -25,7 +25,7 @@ function createEndboss() {
     const endboss = new Endboss();
 
     endboss.x = 5650;
-    endboss.leftBoundary = 5200;
+    endboss.leftBoundary = 3000;
     endboss.rightBoundary = 5850;
 
     return endboss;
@@ -38,20 +38,7 @@ function createEndboss() {
  * @returns {MovableObject[]}
  */
 function createEnemies(endboss) {
-    return [
-        createEnemy(new Chicken(), 650),
-        createEnemy(new SmallChicken(), 1050),
-        createEnemy(new Chicken(), 1450),
-        createEnemy(new Chicken(), 1850),
-        createEnemy(new SmallChicken(), 2250),
-        createEnemy(new Chicken(), 2650),
-        createEnemy(new SmallChicken(), 3100),
-        createEnemy(new Chicken(), 3500),
-        createEnemy(new Chicken(), 3950),
-        createEnemy(new SmallChicken(), 4350),
-        createEnemy(new Chicken(), 4750),
-        endboss
-    ];
+    return [createEnemy(new Chicken(),650),createEnemy(new SmallChicken(),1050),createEnemy(new Chicken(),1450),createEnemy(new Chicken(),1850),createEnemy(new SmallChicken(),2250),createEnemy(new Chicken(),2650),createEnemy(new SmallChicken(),3100),createEnemy(new Chicken(),3500),createEnemy(new Chicken(),3950),createEnemy(new SmallChicken(),4350),createEnemy(new Chicken(),4750),endboss];
 }
 
 /**
@@ -73,17 +60,33 @@ function createEnemy(enemy, x) {
  */
 function createCoins() {
     return [
-        new CollectableObjects(450, 180),
-        new CollectableObjects(850, 120),
-        new CollectableObjects(1250, 210),
-        new CollectableObjects(1700, 140),
-        new CollectableObjects(2150, 200),
-        new CollectableObjects(2600, 130),
-        new CollectableObjects(3050, 190),
-        new CollectableObjects(3500, 120),
-        new CollectableObjects(4000, 200),
-        new CollectableObjects(4550, 140)
+        createCoin(450, 180),
+        createCoin(850, 120),
+        createCoin(1250, 210),
+        createCoin(1700, 140),
+        createCoin(2150, 200),
+        createCoin(2600, 130),
+        createCoin(3050, 190),
+        createCoin(3500, 120),
+        createCoin(4000, 200),
+        createCoin(4550, 140)
     ];
+}
+
+
+/**
+ * Creates one larger coin with a precise collision box.
+ *
+ * @param {number} x Horizontal position.
+ * @param {number} y Vertical position.
+ * @returns {CollectableObjects}
+ */
+function createCoin(x, y) {
+    const coin = new CollectableObjects(x, y);
+    coin.width = 90;
+    coin.height = 90;
+    coin.offset = { top: 40, right: 40, bottom: 40, left: 40 };
+    return coin;
 }
 
 /**
@@ -92,18 +95,7 @@ function createCoins() {
  * @returns {CollectableObjects[]}
  */
 function createBottles() {
-    return [
-        createBottle(700),
-        createBottle(1150),
-        createBottle(1600),
-        createBottle(2050),
-        createBottle(2500),
-        createBottle(2950),
-        createBottle(3400),
-        createBottle(3850),
-        createBottle(4300),
-        createBottle(4800)
-    ];
+    return [createBottle(350),createBottle(700),createBottle(1050),createBottle(1400),createBottle(1750),createBottle(2100),createBottle(2450),createBottle(2800),createBottle(3150),createBottle(3500),createBottle(3850),createBottle(4200),createBottle(4550),createBottle(4900),createBottle(5250)];
 }
 
 /**
@@ -113,25 +105,14 @@ function createBottles() {
  * @returns {CollectableObjects}
  */
 function createBottle(x) {
-    const bottle = new CollectableObjects(x, 350);
-
-    const randomImage =
-        bottle.IMAGES_BOTTLES[
-            Math.floor(Math.random() * bottle.IMAGES_BOTTLES.length)
-        ];
-
+    const bottle = new CollectableObjects(x,350);
+    const randomImage = bottle.IMAGES_BOTTLES[Math.floor(Math.random() * bottle.IMAGES_BOTTLES.length)];
     bottle.isCoin = false;
     bottle.loadImage(randomImage);
-    bottle.width = 70;
-    bottle.height = 70;
-
-    bottle.offset = {
-        top: 10,
-        right: 15,
-        bottom: 5,
-        left: 15
-    };
-
+    bottle.width = 100;
+    bottle.height = 100;
+    bottle.offset = {top:18,right:25,bottom:8,left:25}
+    ;
     return bottle;
 }
 
@@ -172,19 +153,7 @@ function createBackgroundObjects() {
  * @returns {number[]}
  */
 function createBackgroundPositions() {
-    return [
-        -719,
-        0,
-        719,
-        1438,
-        2157,
-        2876,
-        3595,
-        4314,
-        5033,
-        5752,
-        6471
-    ];
+    return [-720,0,720,1440,2160,2880,3600,4320,5040,5760,6480];
 }
 
 /**
@@ -195,27 +164,18 @@ function createBackgroundPositions() {
  * @returns {BackgroundObject[]}
  */
 function createBackgroundLayers(x, index) {
-    const imageNumber = index % 2 === 1 ? "1" : "2";
-    const secondLayerImage =
-        index % 2 === 1 ? "1.png" : "full.png";
+    const paths = getBackgroundLayerPaths(index);
+    return paths.map((path) => createBackgroundObject(path, x));
+}
 
+function getBackgroundLayerPaths(index) {
+    const imageNumber = index % 2 === 1 ? "1" : "2";
+    const secondImage = index % 2 === 1 ? "1.png" : "full.png";
     return [
-        createBackgroundObject(
-            "img/5_background/layers/air.png",
-            x
-        ),
-        createBackgroundObject(
-            `img/5_background/layers/3_third_layer/${imageNumber}.png`,
-            x
-        ),
-        createBackgroundObject(
-            `img/5_background/layers/2_second_layer/${secondLayerImage}`,
-            x
-        ),
-        createBackgroundObject(
-            `img/5_background/layers/1_first_layer/${imageNumber}.png`,
-            x
-        )
+        "img/5_background/layers/air.png",
+        `img/5_background/layers/3_third_layer/${imageNumber}.png`,
+        `img/5_background/layers/2_second_layer/${secondImage}`,
+        `img/5_background/layers/1_first_layer/${imageNumber}.png`
     ];
 }
 

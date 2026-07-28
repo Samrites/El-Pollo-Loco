@@ -74,18 +74,9 @@ Object.assign(World.prototype, {
         this.resetGameplayFlags();
         this.resetWorldObjects();
         this.resetKeyboardState();
-
-        if (typeof this.setupStatusBars === "function") {
-            this.setupStatusBars();
-        }
-
-        if (typeof this.setupCollectables === "function") {
-            this.setupCollectables();
-        }
-
-        if (typeof this.setWorld === "function") {
-            this.setWorld();
-        }
+        if (typeof this.setupStatusBars === "function") {this.setupStatusBars();}
+        if (typeof this.setupCollectables === "function") {this.setupCollectables();}
+        if (typeof this.setWorld === "function") {this.setWorld();}
     },
 
     /**
@@ -102,11 +93,7 @@ Object.assign(World.prototype, {
         this.camera_x = 0;
         this.lastThrowTime = 0;
         this.lastCharacterBottom = null;
-
-        if (this.endTimeout) {
-            clearTimeout(this.endTimeout);
-            this.endTimeout = null;
-        }
+        if (this.endTimeout) {clearTimeout(this.endTimeout);this.endTimeout = null;}
     },
 
     /**
@@ -117,19 +104,13 @@ Object.assign(World.prototype, {
     resetWorldObjects() {
         this.throwableObjects = [];
         this.collectableObjects = [];
-
         this.character = new Character();
         this.level = createLevel1();
-
         this.statusBar = new StatusBar();
         this.statusBarCoins = new StatusBar();
         this.statusBarBottles = new StatusBar();
         this.statusBarEndboss = new StatusBar();
-
-        if (!this.startScreen) {
-            this.startScreen = new StartScreen();
-        }
-
+        if (!this.startScreen) {this.startScreen = new StartScreen();}
         this.endScreen = new EndScreen();
     },
 
@@ -155,26 +136,10 @@ Object.assign(World.prototype, {
      * @returns {void}
      */
     resetUiState(startImmediately = false) {
-        const startScreen =
-            document.getElementById("startScreen");
-
-        const endScreen =
-            document.getElementById("endScreen");
-
-        if (endScreen) {
-            endScreen.classList.add("d-none");
-        }
-
-        if (startImmediately) {
-            if (startScreen) {
-                startScreen.classList.add("d-none");
-            }
-
-            return;
-        }
-
-        if (startScreen) {
-            startScreen.classList.remove("d-none");
-        }
+        const startScreen = document.getElementById("startScreen");
+        const endScreen = document.getElementById("endScreen");
+        if (endScreen) {endScreen.classList.add("d-none");}
+        if (startImmediately) {if (startScreen) {startScreen.classList.add("d-none");} return;}
+        if (startScreen) {startScreen.classList.remove("d-none");}
     }
 });

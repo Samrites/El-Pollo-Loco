@@ -1,4 +1,9 @@
 Object.assign(Character.prototype, {
+    /**
+     * Starts the character animation interval.
+     *
+     * @returns {void}
+     */
     startAnimationInterval() {
         this.startInterval(() => {
             if (this.canAnimate()) {
@@ -26,13 +31,53 @@ Object.assign(Character.prototype, {
      * @returns {void}
      */
     playCurrentAnimation() {
-        if (this.isDead()) {this.playDeadAnimationOnce();return;}
-        if (this.isHurt()) {this.playState("hurt",this.IMAGES_HURT);return;}
-        if (this.isAboveGround()) {this.playState("jump",this.IMAGES_JUMPING);return;}
-        if (this.isWalking()) {this.resetIdleTimer();this.playState("walking",this.IMAGES_WALKING);return;}
-        if (this.isLongIdle()) {gameSounds.playSnore?.();this.playState("longIdle",this.IMAGES_LONG_IDLE);return;}
+        if (this.playPriorityAnimation()) return;
+        if (this.isWalking()) {
+            this.resetIdleTimer();
+            this.playState("walking", this.IMAGES_WALKING);
+            return;
+        }
+        this.playIdleAnimation();
+    },
+
+    /**
+     * Plays an animation with priority over walking and idling.
+     *
+     * @returns {boolean}
+     */
+    playPriorityAnimation() {
+        if (this.isDead()) return this.playAnimationAndStop("dead");
+        if (this.isHurt()) return this.playAnimationAndStop("hurt", this.IMAGES_HURT);
+        if (this.isAboveGround()) return this.playAnimationAndStop("jump", this.IMAGES_JUMPING);
+        return false;
+    },
+
+    /**
+     * Plays a priority animation and stops further state checks.
+     *
+     * @param {string} state Animation state.
+     * @param {string[]} [images] Animation image paths.
+     * @returns {boolean}
+     */
+    playAnimationAndStop(state, images) {
+        if (state === "dead") this.playDeadAnimationOnce();
+        else this.playState(state, images);
+        return true;
+    },
+
+    /**
+     * Plays either the normal or long-idle animation.
+     *
+     * @returns {void}
+     */
+    playIdleAnimation() {
+        if (this.isLongIdle()) {
+            gameSounds.playSnore?.();
+            this.playState("longIdle", this.IMAGES_LONG_IDLE);
+            return;
+        }
         gameSounds.stopSnore?.();
-        this.playState("idle",this.IMAGES_IDLE);
+        this.playState("idle", this.IMAGES_IDLE);
     },
 
     /**
@@ -55,7 +100,7 @@ Object.assign(Character.prototype, {
     },
 
     /**
-     * Checks whether the character has been idle for five seconds.
+     * Checks whether the character has been idle for fifteen seconds.
      *
      * @returns {boolean}
      */
@@ -95,13 +140,37 @@ Object.assign(Character.prototype, {
      * @returns {void}
      */
     playDeadAnimationOnce() {
-        if (this.deadAnimationFinished) {return;}
-        if (this.animationState !== "dead") {this.animationState = "dead";this.currentImage = 0;}
+        if (this.deadAnimationFinished) return;
+        this.prepareDeadAnimation();
         const lastIndex = this.IMAGES_DEAD.length - 1;
-        if (this.currentImage > lastIndex) {this.img = this.imageCache[this.IMAGES_DEAD[lastIndex]];this.deadAnimationFinished = true;return;}
-        const currentPath = this.IMAGES_DEAD[this.currentImage];
-        this.img = this.imageCache[currentPath];
+        if (this.currentImage > lastIndex) {
+            this.finishDeadAnimation(lastIndex);
+            return;
+        }
+        this.img = this.imageCache[this.IMAGES_DEAD[this.currentImage]];
         this.currentImage++;
+    },
+
+    /**
+     * Initializes the death animation state.
+     *
+     * @returns {void}
+     */
+    prepareDeadAnimation() {
+        if (this.animationState === "dead") return;
+        this.animationState = "dead";
+        this.currentImage = 0;
+    },
+
+    /**
+     * Keeps the final death frame visible.
+     *
+     * @param {number} lastIndex Index of the final death image.
+     * @returns {void}
+     */
+    finishDeadAnimation(lastIndex) {
+        this.img = this.imageCache[this.IMAGES_DEAD[lastIndex]];
+        this.deadAnimationFinished = true;
     },
 
     /**
